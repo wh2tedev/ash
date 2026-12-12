@@ -18,7 +18,7 @@ val appVersionCode: Int = appVersion.substringBefore('-').split('.')
 val keystorePath: String? = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 
 android {
-    compileSdk { version = release(37) }
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         minSdk = 26
         targetSdk = 37

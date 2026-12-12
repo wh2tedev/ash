@@ -101,10 +101,13 @@ fun Workbench(preferences: PreferencesViewModel, darkTheme: Boolean) {
                     },
                 )
             }
+            fun openDrawer() {
+                scope.launch { drawer.open() }
+            }
             val pane: @Composable (Modifier) -> Unit = { modifier ->
                 EditorScreen(
                     editors, explorer, editor, preferences, darkTheme,
-                    onToggleExplorer = if (wide) null else ({ scope.launch { drawer.open() }; Unit }),
+                    onToggleExplorer = if (wide) null else ::openDrawer,
                     onSettings = { settings = true },
                     modifier = modifier,
                 )

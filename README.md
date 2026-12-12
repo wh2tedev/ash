@@ -27,7 +27,7 @@ storage of other apps, so projects kept in Termux's home (`~/...`) must be moved
 ## Build
 
 ```sh
-./gradlew :app:assembleDebug   # JDK 17+ and Android SDK 37
+./gradlew :app:assembleDebug   # JDK 17+ and Android SDK 37.1
 ```
 
 ## Documentation
