@@ -21,6 +21,7 @@ import io.github.rosemoe.sora.lang.EmptyLanguage
 import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry
+import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 
 /** Creates the single editor view reused by every tab, which keeps memory usage flat. */
@@ -67,7 +68,7 @@ fun CodeEditorView(
         engine.updateState(document)
         val changes = editor.subscribeAlways(ContentChangeEvent::class.java) { event ->
             if (event.action != ContentChangeEvent.ACTION_SET_NEW_TEXT) {
-                viewModel.onSoraTextChanged(document, editor.text.toString())
+                viewModel.onSoraDocumentEdited(document)
                 viewModel.editorTick++
                 engine.updateState(document)
             }

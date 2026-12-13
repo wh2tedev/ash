@@ -290,8 +290,8 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
             val ports = WebViewCompat.createWebMessageChannel(view)
             nativePort = ports[0]
             ports[0].setWebMessageCallback(object : WebMessagePortCompat.WebMessageCallbackCompat() {
-                override fun onMessage(port: WebMessagePortCompat, message: WebMessageCompat) {
-                    receive(message.data ?: "")
+                override fun onMessage(port: WebMessagePortCompat, message: WebMessageCompat?) {
+                    receive(message?.data ?: "")
                 }
             })
             WebViewCompat.postWebMessage(view, WebMessageCompat("connect", arrayOf(ports[1])), Uri.parse(EDITOR_ORIGIN))

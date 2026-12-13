@@ -70,9 +70,8 @@ class EditorViewModel : ViewModel() {
         }
     }
 
-    internal fun onSoraTextChanged(document: OpenDocument, text: String) {
-        if (document !in documents || document.text == text) return
-        document.text = text
+    internal fun onSoraDocumentEdited(document: OpenDocument) {
+        if (document !in documents) return
         document.revision++
         document.isDirty = true
         document.lastEditedBy = EditorEngineKind.SORA
