@@ -128,6 +128,15 @@ function receive(raw: string) {
       requestAnimationFrame(() => { if (view) view.scrollDOM.scrollTop = previousScroll })
       view.dispatch({ effects: [language.reconfigure(languageExtension(String(p.language ?? '')))] })
       configure(p)
+      const head = view.state.selection.main.head
+      const headLine = view.state.doc.lineAt(head)
+      send('selection', {
+        line: headLine.number - 1,
+        column: head - headLine.from,
+        canUndo: undoDepth(view.state) > 0,
+        canRedo: redoDepth(view.state) > 0,
+        revision: revisions.get(docId) ?? 0,
+      })
       send('ready')
       break
     }

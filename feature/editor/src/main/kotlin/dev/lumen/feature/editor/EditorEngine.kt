@@ -64,7 +64,13 @@ class SoraEngine(val editor: CodeEditor) : EditorEngine {
     private var searchOptions = EditorSearch("", "", regex = false, matchCase = false)
 
     override suspend fun text(document: OpenDocument): String = contents[document.editorId]?.toString() ?: document.text
-    fun content(document: OpenDocument): Content = contents.getOrPut(document.editorId) { Content(document.text) }
+    fun content(document: OpenDocument): Content {
+        val current = contents[document.editorId]
+        if (current == null || current.toString() != document.text) {
+            return Content(document.text).also { contents[document.editorId] = it }
+        }
+        return current
+    }
 
     @Composable
     override fun Surface(

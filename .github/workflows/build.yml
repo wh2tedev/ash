@@ -36,7 +36,7 @@ jobs:
         run: npm ci && npm test && npm run build
       - uses: gradle/actions/setup-gradle@v5
       - name: Test and build debug APK
-        run: bash gradlew :core:workspace:testDebugUnitTest :app:assembleDebug --stacktrace
+        run: bash gradlew :core:workspace:testDebugUnitTest :feature:editor:testDebugUnitTest :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v6
         with:
           name: lumen-debug-apk

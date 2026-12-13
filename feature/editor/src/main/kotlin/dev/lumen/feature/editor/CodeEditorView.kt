@@ -61,7 +61,6 @@ fun CodeEditorView(
 
     DisposableEffect(editor, document) {
         val content = engine.content(document)
-        if (content.toString() != document.text) content.setText(document.text)
         editor.setText(content, true, null)
         val line = document.line.coerceIn(0, content.lineCount - 1)
         editor.setSelection(line, document.column.coerceIn(0, content.getColumnCount(line)))
