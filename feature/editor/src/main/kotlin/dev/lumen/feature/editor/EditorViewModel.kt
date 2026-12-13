@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lumen.core.workspace.TextFiles
+import dev.lumen.core.workspace.LineEnding
 import io.github.rosemoe.sora.text.Content
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -17,7 +18,13 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** An open tab. [content] keeps its own undo history while the tab is alive. */
-class OpenDocument(file: File, val content: Content, val hasBom: Boolean, internal var diskTime: Long) {
+class OpenDocument(
+    file: File,
+    val content: Content,
+    val hasBom: Boolean,
+    internal var diskTime: Long,
+    val lineEnding: LineEnding,
+) {
     var file by mutableStateOf(file)
         internal set
     var isDirty by mutableStateOf(false)
@@ -50,7 +57,7 @@ class EditorViewModel : ViewModel() {
                 .onSuccess { snapshot ->
                     // A second tap may have opened it while we were reading.
                     val document = documents.firstOrNull { it.file == file }
-                        ?: OpenDocument(file, Content(snapshot.text), snapshot.hasBom, snapshot.lastModified)
+                        ?: OpenDocument(file, Content(snapshot.text), snapshot.hasBom, snapshot.lastModified, snapshot.lineEnding)
                             .also(documents::add)
                     active = document
                 }
@@ -72,7 +79,7 @@ class EditorViewModel : ViewModel() {
                 runCatching {
                     withContext(Dispatchers.IO) {
                         val changed = target.exists() && target.lastModified() != document.diskTime
-                        if (changed && !overwrite) null else TextFiles.write(target, text, document.hasBom)
+                        if (changed && !overwrite) null else TextFiles.write(target, text, document.hasBom, document.lineEnding)
                     }
                 }.onSuccess { time ->
                     if (time == null) {

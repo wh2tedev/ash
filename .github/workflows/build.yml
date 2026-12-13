@@ -26,6 +26,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: editor-web/package-lock.json
+      - name: Build offline CodeMirror assets
+        working-directory: editor-web
+        run: npm install --package-lock-only --ignore-scripts && npm ci && npm test && npm run build
+      - name: Commit generated npm lockfile on pushed branches
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        run: |
+          if ! git ls-files --error-unmatch editor-web/package-lock.json >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add editor-web/package-lock.json
+            git commit -m "build: add editor-web npm lockfile"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - uses: gradle/actions/setup-gradle@v5
       - name: Test and build debug APK
         run: bash gradlew :core:workspace:testDebugUnitTest :app:assembleDebug --stacktrace
@@ -48,6 +66,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: editor-web/package-lock.json
+      - name: Build offline CodeMirror assets
+        working-directory: editor-web
+        run: npm install --package-lock-only --ignore-scripts && npm ci && npm test && npm run build
       - uses: gradle/actions/setup-gradle@v5
       - name: Decode signing key
         env:

@@ -8,3 +8,5 @@ local.properties
 *.aab
 *.jks
 *.keystore
+editor-web/node_modules/
+feature/editor/src/main/assets/editor/index.js

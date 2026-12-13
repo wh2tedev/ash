@@ -4,6 +4,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+### Added
+- Added an offline CodeMirror 6 web editor prototype with language support and per-document editor states.
+- Added exact npm dependency pins and CI steps to test and package the web editor for build and release.
+- Added majority-based CRLF/LF normalization and restoration while preserving UTF-8 BOM and final newline.
+- Documented the Kotlin grammar choice, WebView asset constraints, and CodeMirror sticky-scroll limitation.
+
+### Changed
+- Bumped the project version to 0.2.0.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

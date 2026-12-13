@@ -45,8 +45,20 @@ class WorkspaceTest {
         file.writeText("\uFEFFone\r\ntwo")
 
         val snapshot = TextFiles.read(file)
-        TextFiles.write(file, snapshot.text, snapshot.hasBom)
+        TextFiles.write(file, snapshot.text, snapshot.hasBom, snapshot.lineEnding)
 
         assertEquals("\uFEFFone\r\ntwo", file.readText())
+    }
+
+    @Test
+    fun `mixed line endings use the majority convention when saved`() {
+        val file = temp.newFile("mixed.txt")
+        file.writeText("one\r\ntwo\r\nthree\nfour")
+
+        val snapshot = TextFiles.read(file)
+        TextFiles.write(file, snapshot.text, snapshot.hasBom, snapshot.lineEnding)
+
+        assertEquals("one\r\ntwo\r\nthree\r\nfour", file.readText())
+        assertEquals("one\ntwo\nthree\nfour", snapshot.text)
     }
 }

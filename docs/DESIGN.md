@@ -16,3 +16,6 @@ density of IntelliJ's New UI. Chrome stays quiet so the code is the focus.
 - The editor background matches the app surface.
 - Selected tabs change shape as well as color.
 - Code font: JetBrains Mono.
+- CodeMirror has no sticky-scroll implementation; its sticky-scroll setting is not applied.
+- The CodeMirror WebView must only load the local `appassets.androidplatform.net` asset origin,
+  with network access disabled and navigation outside that origin blocked.

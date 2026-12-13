@@ -8,7 +8,14 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /** Decoded file plus what is needed to write it back without altering its encoding. */
-data class TextSnapshot(val text: String, val hasBom: Boolean, val lastModified: Long)
+enum class LineEnding { LF, CRLF }
+
+data class TextSnapshot(
+    val text: String,
+    val hasBom: Boolean,
+    val lastModified: Long,
+    val lineEnding: LineEnding = LineEnding.LF,
+)
 
 /** Safe UTF-8 reading and writing. Refuses anything it could corrupt. */
 object TextFiles {
@@ -25,7 +32,12 @@ object TextFiles {
         } catch (_: CharacterCodingException) {
             throw IOException("File is not valid UTF-8")
         }
-        return TextSnapshot(text.removePrefix(BOM), text.startsWith(BOM), modified)
+        val body = text.removePrefix(BOM)
+        // CodeMirror edits normalized LF text. Mixed files use their majority convention on save.
+        val crlf = Regex("\\r\\n").findAll(body).count()
+        val bareLf = Regex("(?<!\\r)\\n").findAll(body).count()
+        val lineEnding = if (crlf > bareLf) LineEnding.CRLF else LineEnding.LF
+        return TextSnapshot(body.replace("\r\n", "\n").replace("\r", "\n"), text.startsWith(BOM), modified, lineEnding)
     }
 
     /**
@@ -33,11 +45,13 @@ object TextFiles {
      *
      * @return the new modification time.
      */
-    fun write(file: File, text: String, hasBom: Boolean): Long {
+    fun write(file: File, text: String, hasBom: Boolean, lineEnding: LineEnding = LineEnding.LF): Long {
         val real = file.canonicalFile // keep symlinks pointing where they did
         val temp = File.createTempFile(".lumen", ".tmp", real.parentFile)
         try {
-            temp.writeText(if (hasBom) BOM + text else text)
+            val normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+            val serialized = if (lineEnding == LineEnding.CRLF) normalized.replace("\n", "\r\n") else normalized
+            temp.writeText(if (hasBom) BOM + serialized else serialized)
             if (real.canExecute()) temp.setExecutable(true)
             Files.move(temp.toPath(), real.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } finally {
