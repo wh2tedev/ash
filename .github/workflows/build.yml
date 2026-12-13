@@ -18,15 +18,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v6
-      - name: Check out the pull request branch for lockfile bootstrap
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          git fetch origin "${GITHUB_HEAD_REF}"
-          git checkout -B "${GITHUB_HEAD_REF}" FETCH_HEAD
       - name: Check version
         run: bash scripts/check-version.sh ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       - uses: actions/setup-java@v5
@@ -36,22 +29,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: editor-web/package-lock.json
       - name: Build offline CodeMirror assets
         working-directory: editor-web
-        run: npm install --package-lock-only --ignore-scripts && npm ci && npm test && npm run build
-      - name: Commit generated npm lockfile on pushed branches
-        if: >-
-          (github.event_name == 'push' && github.ref_type == 'branch') ||
-          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
-        run: |
-          if ! git ls-files --error-unmatch editor-web/package-lock.json >/dev/null 2>&1; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add editor-web/package-lock.json
-            git commit -m "build: add editor-web npm lockfile"
-            target_ref="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-            git push origin "HEAD:${target_ref}"
-          fi
+        run: npm ci && npm test && npm run build
       - uses: gradle/actions/setup-gradle@v5
       - name: Test and build debug APK
         run: bash gradlew :core:workspace:testDebugUnitTest :app:assembleDebug --stacktrace
@@ -82,9 +64,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: editor-web/package-lock.json
       - name: Build offline CodeMirror assets
         working-directory: editor-web
-        run: npm install --package-lock-only --ignore-scripts && npm ci && npm test && npm run build
+        run: npm ci && npm test && npm run build
       - uses: gradle/actions/setup-gradle@v5
       - name: Decode signing key
         env:
