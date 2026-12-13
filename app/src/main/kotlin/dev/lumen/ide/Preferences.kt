@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import dev.lumen.feature.editor.EditorSettings
+import dev.lumen.feature.editor.EditorEngineKind
 import java.io.File
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
@@ -22,6 +23,7 @@ class PreferencesViewModel(application: Application) : AndroidViewModel(applicat
     var editor by mutableStateOf(
         EditorSettings().let { defaults ->
             EditorSettings(
+                engine = EditorEngineKind.entries.firstOrNull { it.name == store.getString("editorEngine", null) } ?: defaults.engine,
                 fontSize = store.getFloat("fontSize", defaults.fontSize),
                 tabWidth = store.getInt("tabWidth", defaults.tabWidth),
                 wordWrap = store.getBoolean("wordWrap", defaults.wordWrap),
@@ -46,6 +48,7 @@ class PreferencesViewModel(application: Application) : AndroidViewModel(applicat
     fun updateEditor(settings: EditorSettings) {
         editor = settings
         store.edit()
+            .putString("editorEngine", settings.engine.name)
             .putFloat("fontSize", settings.fontSize)
             .putInt("tabWidth", settings.tabWidth)
             .putBoolean("wordWrap", settings.wordWrap)

@@ -22,6 +22,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,12 +33,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.lumen.core.designsystem.LumenIcons
 import dev.lumen.core.designsystem.ToolButton
-import dev.lumen.feature.editor.CodeEditorView
+import dev.lumen.feature.editor.CodeMirrorEngine
+import dev.lumen.feature.editor.EditorEngine
+import dev.lumen.feature.editor.EditorEngineKind
+import dev.lumen.feature.editor.SoraEngine
 import dev.lumen.feature.editor.EditorTabs
 import dev.lumen.feature.editor.EditorViewModel
 import dev.lumen.feature.editor.FindBar
@@ -46,7 +52,6 @@ import dev.lumen.feature.editor.SymbolBar
 import dev.lumen.feature.editor.rememberCodeEditor
 import dev.lumen.feature.explorer.ExplorerViewModel
 import dev.lumen.feature.explorer.FileExplorer
-import io.github.rosemoe.sora.widget.CodeEditor
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -55,7 +60,13 @@ import java.io.File
 fun Workbench(preferences: PreferencesViewModel, darkTheme: Boolean) {
     val explorer: ExplorerViewModel = viewModel()
     val editors: EditorViewModel = viewModel()
-    val editor = rememberCodeEditor()
+    val context = LocalContext.current
+    val workbenchScope = rememberCoroutineScope()
+    val sora = rememberCodeEditor()
+    val soraEngine = remember(sora) { SoraEngine(sora) }
+    val codeMirror = remember(context) { CodeMirrorEngine(context) }
+    val engine: EditorEngine = if (preferences.editor.engine == EditorEngineKind.CODE_MIRROR) codeMirror else soraEngine
+    SideEffect { editors.textProvider = engine::text }
     var picking by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var closingProject by remember { mutableStateOf(false) }
@@ -70,6 +81,8 @@ fun Workbench(preferences: PreferencesViewModel, darkTheme: Boolean) {
     }
 
     fun closeProject() {
+        editors.documents.toList().forEach { codeMirror.close(it); soraEngine.close(it) }
+        codeMirror.closeAll()
         editors.closeAll()
         explorer.close()
     }
@@ -95,7 +108,10 @@ fun Workbench(preferences: PreferencesViewModel, darkTheme: Boolean) {
                     activeFile = editors.active?.file,
                     onOpenFile = { editors.open(it); scope.launch { drawer.close() } },
                     onFileMoved = editors::onMoved,
-                    onFileDeleted = editors::onDeleted,
+                    onFileDeleted = { file ->
+                        editors.documents.filter { it.file.toPath().startsWith(file.toPath()) }.forEach { codeMirror.close(it); soraEngine.close(it) }
+                        editors.onDeleted(file)
+                    },
                     onCloseProject = {
                         if (editors.documents.any { it.isDirty }) closingProject = true else closeProject()
                     },
@@ -106,7 +122,12 @@ fun Workbench(preferences: PreferencesViewModel, darkTheme: Boolean) {
             }
             val pane: @Composable (Modifier) -> Unit = { modifier ->
                 EditorScreen(
-                    editors, explorer, editor, preferences, darkTheme,
+                    editors, explorer, engine, preferences, darkTheme,
+                    onCloseDocument = { document ->
+                        codeMirror.close(document)
+                        soraEngine.close(document)
+                        editors.close(document)
+                    },
                     onToggleExplorer = if (wide) null else ::openDrawer,
                     onSettings = { settings = true },
                     modifier = modifier,
@@ -130,7 +151,16 @@ fun Workbench(preferences: PreferencesViewModel, darkTheme: Boolean) {
         }
     }
 
-    if (settings) SettingsSheet(preferences) { settings = false }
+    if (settings) SettingsSheet(
+        preferences = preferences,
+        onDismiss = { settings = false },
+        onEngineSwitch = { next ->
+            workbenchScope.launch {
+                editors.active?.let { document -> editors.synchronizeText(document, engine.text(document), engine.kind) }
+                preferences.updateEditor(preferences.editor.copy(engine = next))
+            }
+        },
+    )
 
     if (closingProject) {
         Confirm(
@@ -149,7 +179,12 @@ fun Workbench(preferences: PreferencesViewModel, darkTheme: Boolean) {
                 TextButton(onClick = { editors.conflict = null; editors.save(document, overwrite = true) }) { Text("Overwrite") }
             },
             dismissButton = {
-                TextButton(onClick = { editors.conflict = null; editors.reload(document) }) { Text("Reload from disk") }
+                TextButton(onClick = {
+                    editors.conflict = null
+                    codeMirror.close(document)
+                    soraEngine.close(document)
+                    editors.reload(document)
+                }) { Text("Reload from disk") }
             },
         )
     }
@@ -166,9 +201,10 @@ fun Workbench(preferences: PreferencesViewModel, darkTheme: Boolean) {
 private fun EditorScreen(
     editors: EditorViewModel,
     explorer: ExplorerViewModel,
-    editor: CodeEditor,
+    engine: EditorEngine,
     preferences: PreferencesViewModel,
     darkTheme: Boolean,
+    onCloseDocument: (OpenDocument) -> Unit,
     onToggleExplorer: (() -> Unit)?,
     onSettings: () -> Unit,
     modifier: Modifier,
@@ -178,7 +214,8 @@ private fun EditorScreen(
     var quickOpen by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf<OpenDocument?>(null) }
     val document = editors.active
-    editors.editorTick // recompose so undo/redo availability stays current
+    val engineState by engine.state.collectAsState()
+    editors.editorTick
 
     BackHandler(enabled = finding) { finding = false }
 
@@ -192,8 +229,8 @@ private fun EditorScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            ToolButton(LumenIcons.Undo, "Undo", document != null && editor.canUndo()) { editor.undo() }
-            ToolButton(LumenIcons.Redo, "Redo", document != null && editor.canRedo()) { editor.redo() }
+            ToolButton(LumenIcons.Undo, "Undo", document != null && engineState.canUndo) { engine.undo() }
+            ToolButton(LumenIcons.Redo, "Redo", document != null && engineState.canRedo) { engine.redo() }
             ToolButton(LumenIcons.Save, "Save", document?.isDirty == true) { document?.let { editors.save(it) } }
             Box {
                 ToolButton(LumenIcons.More, "More") { menu = true }
@@ -210,7 +247,7 @@ private fun EditorScreen(
             }
         }
         if (editors.documents.isNotEmpty()) {
-            EditorTabs(editors) { if (it.isDirty) closing = it else editors.close(it) }
+            EditorTabs(editors) { if (it.isDirty) closing = it else onCloseDocument(it) }
         }
         if (document == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -220,10 +257,10 @@ private fun EditorScreen(
                 }
             }
         } else {
-            if (finding) FindBar(editor) { finding = false }
-            CodeEditorView(editors, editor, document, preferences.editor, darkTheme, Modifier.weight(1f).fillMaxWidth())
-            SymbolBar(editor)
-            StatusBar(editors, editor, document)
+            if (finding) FindBar(engine) { finding = false }
+            engine.Surface(editors, document, preferences.editor, darkTheme, Modifier.weight(1f).fillMaxWidth())
+            SymbolBar(engine)
+            StatusBar(engine, document)
         }
     }
 
@@ -234,7 +271,7 @@ private fun EditorScreen(
     closing?.let { target ->
         Confirm("Close ${target.file.name}?", "Unsaved changes will be lost.", "Discard", { closing = null }) {
             closing = null
-            editors.close(target)
+            onCloseDocument(target)
         }
     }
 }

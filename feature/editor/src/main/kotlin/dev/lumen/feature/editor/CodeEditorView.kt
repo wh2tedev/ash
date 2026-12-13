@@ -42,12 +42,13 @@ private fun newEditor(context: Context) = CodeEditor(context).apply {
 @Composable
 fun CodeEditorView(
     viewModel: EditorViewModel,
-    editor: CodeEditor,
+    engine: SoraEngine,
     document: OpenDocument,
     settings: EditorSettings,
     darkTheme: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val editor = engine.editor
     val context = LocalContext.current
     var grammarsReady by remember { mutableStateOf(false) }
     val background = MaterialTheme.colorScheme.surface.toArgb()
@@ -59,19 +60,23 @@ fun CodeEditorView(
     }
 
     DisposableEffect(editor, document) {
-        editor.setText(document.content, true, null)
-        val line = document.line.coerceIn(0, document.content.lineCount - 1)
-        editor.setSelection(line, document.column.coerceIn(0, document.content.getColumnCount(line)))
+        val content = engine.content(document)
+        editor.setText(content, true, null)
+        val line = document.line.coerceIn(0, content.lineCount - 1)
+        editor.setSelection(line, document.column.coerceIn(0, content.getColumnCount(line)))
+        engine.updateState(document)
         val changes = editor.subscribeAlways(ContentChangeEvent::class.java) { event ->
             if (event.action != ContentChangeEvent.ACTION_SET_NEW_TEXT) {
-                viewModel.onTextChanged(document)
+                viewModel.onSoraDocumentEdited(document)
                 viewModel.editorTick++
+                engine.updateState(document)
             }
         }
         val cursor = editor.subscribeAlways(SelectionChangeEvent::class.java) {
             document.line = editor.cursor.leftLine
             document.column = editor.cursor.leftColumn
             viewModel.editorTick++
+            engine.updateState(document)
         }
         onDispose {
             changes.unsubscribe()

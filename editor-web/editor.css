@@ -1,0 +1,20 @@
+html, body, #editor { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+@font-face { font-family: 'JetBrains Mono'; src: url('../fonts/JetBrainsMono-Regular.ttf') format('truetype'); font-display: swap; }
+:root {
+  --editor-bg: #ffffff;
+  --editor-fg: #1b1b1f;
+  --editor-caret: #1b1b1f;
+  --editor-token-keyword: #8250df;
+  --editor-token-comment: #667085;
+  --editor-token-string: #0a3069;
+  --editor-token-number: #0550ae;
+  --editor-token-literal: #cf222e;
+  --editor-token-type: #953800;
+  --editor-token-function: #8250df;
+}
+body { background: transparent; color: var(--editor-fg, #1b1b1f); }
+.cm-editor { height: 100%; background: var(--editor-bg, transparent) !important; color: var(--editor-fg, inherit) !important; font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+.cm-scroller { overflow: auto; }
+.cm-content { padding: 8px 0 30vh; }
+.cm-gutters { border: 0; }
+.cm-focused { outline: none !important; }
