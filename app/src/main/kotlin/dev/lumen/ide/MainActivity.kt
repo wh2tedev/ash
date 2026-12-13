@@ -20,14 +20,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.lumen.core.designsystem.LumenTheme
+import dev.lumen.core.settings.ThemeMode
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val preferences: PreferencesViewModel = viewModel()
-            val dark = when (preferences.theme) {
+            val model: SettingsViewModel = viewModel()
+            val dark = when (model.settings.theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
@@ -38,7 +39,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            LumenTheme(darkTheme = dark) {
+            LumenTheme(darkTheme = dark, dynamicColor = model.settings.dynamicColor) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     Box(Modifier.safeDrawingPadding()) {
                         var granted by remember { mutableStateOf(hasStorageAccess(this@MainActivity)) }
@@ -46,7 +47,7 @@ class MainActivity : ComponentActivity() {
                             granted = hasStorageAccess(this@MainActivity)
                         }
                         if (granted) {
-                            Workbench(preferences, dark)
+                            LumenApp(model, dark)
                         } else {
                             PermissionScreen(onResult = { granted = hasStorageAccess(this@MainActivity) })
                         }

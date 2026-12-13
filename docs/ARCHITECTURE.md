@@ -4,6 +4,9 @@
 app                  composition root: navigation, workbench layout, preferences
 feature/editor       Sora integration, tabs, documents, find bar, languages
 feature/explorer     project tree UI and state
+feature/home         start page and folder picker
+feature/settings     settings screen
+core/settings        preferences model and persistence
 core/workspace       file system access and tree model (no UI)
 core/designsystem    theme, icons, shared components
 third_party/sora-editor  modified Sora Editor core (LGPL-2.1)

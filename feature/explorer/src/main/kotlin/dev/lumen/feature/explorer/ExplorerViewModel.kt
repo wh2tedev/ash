@@ -23,6 +23,8 @@ class ExplorerViewModel : ViewModel() {
         private set
     var showHidden by mutableStateOf(false)
         private set
+    var loading by mutableStateOf(false)
+        private set
     var error by mutableStateOf<String?>(null)
 
     private var expanded = emptySet<File>()
@@ -63,10 +65,12 @@ class ExplorerViewModel : ViewModel() {
         val hidden = showHidden
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
+            loading = true
             rows = withContext(Dispatchers.IO) {
                 val cache = HashMap<File, List<FileEntry>>()
                 buildTree(current.root, open) { dir -> cache.getOrPut(dir) { current.list(dir, hidden) } }
             }
+            loading = false
         }
     }
 

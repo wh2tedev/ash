@@ -1,11 +1,15 @@
 package dev.lumen.core.designsystem
 
+import android.os.Build
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 
 private val Dark = darkColorScheme(
     primary = Color(0xFFB4C5FF),
@@ -39,12 +43,15 @@ private val Light = lightColorScheme(
     outlineVariant = Color(0xFFD5D3DE),
 )
 
-/** Material 3 Expressive theme shared by every module. */
+/** Material 3 Expressive theme, using wallpaper colors on Android 12+ when [dynamicColor] is on. */
 @Composable
-fun LumenTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
-    MaterialExpressiveTheme(
-        colorScheme = if (darkTheme) Dark else Light,
-        motionScheme = MotionScheme.expressive(),
-        content = content,
-    )
+fun LumenTheme(darkTheme: Boolean, dynamicColor: Boolean, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val colors = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        darkTheme -> Dark
+        else -> Light
+    }
+    MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
 }

@@ -5,6 +5,7 @@ android { namespace = "dev.lumen.feature.editor" }
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:workspace"))
+    api(project(":core:settings"))
     api(platform(libs.sora.bom))
     api(project(":sora-editor"))
     implementation(libs.sora.textmate) {

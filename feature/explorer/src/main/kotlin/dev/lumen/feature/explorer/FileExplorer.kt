@@ -3,6 +3,7 @@ package dev.lumen.feature.explorer
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,8 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,13 +32,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.lumen.core.designsystem.FileBadge
+import dev.lumen.core.designsystem.GroupedItem
 import dev.lumen.core.designsystem.LumenIcons
 import dev.lumen.core.designsystem.NameDialog
+import dev.lumen.core.designsystem.TonalToolButton
 import dev.lumen.core.designsystem.ToolButton
 import dev.lumen.core.workspace.TreeRow
 import java.io.File
@@ -63,41 +70,50 @@ fun FileExplorer(
     val workspace = viewModel.workspace ?: return
     var prompt by remember { mutableStateOf<Prompt?>(null) }
 
-    Column(modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                workspace.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+    var actions by remember { mutableStateOf<TreeRow?>(null) }
+
+    Column(modifier.fillMaxSize().padding(horizontal = 8.dp)) {
+        Row(Modifier.padding(start = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    workspace.name,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text("Project", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
             ToolButton(LumenIcons.Close, "Close project", onClick = onCloseProject)
         }
-        Row(Modifier.padding(horizontal = 4.dp)) {
-            ToolButton(LumenIcons.File, "New file") { prompt = Prompt.NewFile(workspace.root) }
-            ToolButton(LumenIcons.Folder, "New folder") { prompt = Prompt.NewFolder(workspace.root) }
-            ToolButton(LumenIcons.Refresh, "Refresh", onClick = viewModel::refresh)
-            ToolButton(LumenIcons.Collapse, "Collapse all", onClick = viewModel::collapseAll)
-            TextButton(onClick = viewModel::toggleHidden) {
-                Text(if (viewModel.showHidden) "Hide dotfiles" else "Dotfiles")
-            }
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TonalToolButton(LumenIcons.File, "New file") { prompt = Prompt.NewFile(workspace.root) }
+            TonalToolButton(LumenIcons.Folder, "New folder") { prompt = Prompt.NewFolder(workspace.root) }
+            TonalToolButton(LumenIcons.Refresh, "Refresh", onClick = viewModel::refresh)
+            TonalToolButton(LumenIcons.Collapse, "Collapse all", onClick = viewModel::collapseAll)
+            TonalToolButton(LumenIcons.Eye, "Show or hide dotfiles", onClick = viewModel::toggleHidden)
         }
-        LazyColumn(Modifier.weight(1f)) {
-            items(viewModel.rows, key = { it.file.path }) { row ->
-                TreeItem(
-                    row = row,
-                    selected = row.file == activeFile,
-                    onClick = { if (row.isDirectory) viewModel.toggle(row) else onOpenFile(row.file) },
-                    onPrompt = { prompt = it },
-                )
+        Box(Modifier.weight(1f)) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(viewModel.rows, key = { it.file.path }) { row ->
+                    TreeItem(
+                        row = row,
+                        selected = row.file == activeFile,
+                        onClick = { if (row.isDirectory) viewModel.toggle(row) else onOpenFile(row.file) },
+                        onLongClick = { actions = row },
+                    )
+                }
             }
+            if (viewModel.loading && viewModel.rows.isEmpty()) LoadingIndicator(Modifier.align(Alignment.Center))
         }
         viewModel.error?.let { message ->
             TextButton(onClick = { viewModel.error = null }, Modifier.fillMaxWidth()) {
                 Text(message, color = MaterialTheme.colorScheme.error)
             }
         }
+    }
+
+    actions?.let { row ->
+        ActionSheet(row, onDismiss = { actions = null }) { actions = null; prompt = it }
     }
 
     val dismiss = { prompt = null }
@@ -134,60 +150,60 @@ fun FileExplorer(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TreeItem(row: TreeRow, selected: Boolean, onClick: () -> Unit, onPrompt: (Prompt) -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
+private fun TreeItem(row: TreeRow, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val guide = colors.outlineVariant
 
-    Box {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (selected) colors.secondaryContainer else Color.Transparent)
-                .combinedClickable(onClick = onClick, onLongClick = { menu = true })
-                .height(40.dp)
-                .padding(start = 6.dp + 14.dp * row.depth, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (row.isDirectory) {
-                val chevron = if (row.isExpanded) LumenIcons.ChevronDown else LumenIcons.ChevronRight
-                Icon(chevron, null, Modifier.size(16.dp), colors.onSurfaceVariant)
-            } else {
-                Spacer(Modifier.width(16.dp))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(if (selected) 22.dp else 10.dp))
+            .background(if (selected) colors.secondaryContainer else Color.Transparent)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .height(44.dp)
+            .drawBehind {
+                // Indent guides, one per ancestor.
+                repeat(row.depth) { level ->
+                    val x = (16.dp + 16.dp * level).toPx()
+                    drawLine(guide, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+                }
             }
+            .padding(start = 8.dp + 16.dp * row.depth, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (row.isDirectory) {
+            val chevron = if (row.isExpanded) LumenIcons.ChevronDown else LumenIcons.ChevronRight
+            Icon(chevron, null, Modifier.size(16.dp), colors.onSurfaceVariant)
             Spacer(Modifier.width(6.dp))
-            Icon(
-                if (row.isDirectory) LumenIcons.Folder else LumenIcons.File,
-                null,
-                Modifier.size(18.dp),
-                if (row.isDirectory) colors.primary else fileTint(row.file.extension),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(row.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            Icon(LumenIcons.Folder, null, Modifier.size(20.dp), colors.primary)
+        } else {
+            Spacer(Modifier.width(22.dp))
+            FileBadge(row.file.extension)
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            fun choose(action: () -> Unit) {
-                menu = false
-                action()
-            }
-            if (row.isDirectory) {
-                DropdownMenuItem({ Text("New file") }, { choose { onPrompt(Prompt.NewFile(row.file)) } })
-                DropdownMenuItem({ Text("New folder") }, { choose { onPrompt(Prompt.NewFolder(row.file)) } })
-            }
-            DropdownMenuItem({ Text("Rename") }, { choose { onPrompt(Prompt.Rename(row.file)) } })
-            DropdownMenuItem({ Text("Copy path") }, { choose { clipboard.setText(AnnotatedString(row.file.path)) } })
-            DropdownMenuItem({ Text("Delete") }, { choose { onPrompt(Prompt.Delete(row.file)) } })
-        }
+        Spacer(Modifier.width(10.dp))
+        Text(row.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
-private fun fileTint(extension: String): Color = when (extension.lowercase()) {
-    "kt", "kts" -> Color(0xFFA98BFF)
-    "java" -> Color(0xFFE8925A)
-    "xml", "html" -> Color(0xFF6FBF73)
-    "js", "json" -> Color(0xFFD9B44A)
-    "py", "md" -> Color(0xFF5AA9E6)
-    else -> Color(0xFF9A99A5)
+/** Context actions as a bottom sheet: easier to reach than a popup menu on a phone. */
+@Composable
+private fun ActionSheet(row: TreeRow, onDismiss: () -> Unit, onPrompt: (Prompt) -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    val actions = buildList<Triple<String, ImageVector, () -> Unit>> {
+        if (row.isDirectory) {
+            add(Triple("New file", LumenIcons.File) { onPrompt(Prompt.NewFile(row.file)) })
+            add(Triple("New folder", LumenIcons.Folder) { onPrompt(Prompt.NewFolder(row.file)) })
+        }
+        add(Triple("Rename", LumenIcons.Edit) { onPrompt(Prompt.Rename(row.file)) })
+        add(Triple("Copy path", LumenIcons.Copy) { clipboard.setText(AnnotatedString(row.file.path)); onDismiss() })
+        add(Triple("Delete", LumenIcons.Trash) { onPrompt(Prompt.Delete(row.file)) })
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+            Text(row.label, Modifier.padding(8.dp), style = MaterialTheme.typography.titleLargeEmphasized)
+            actions.forEachIndexed { index, (title, icon, action) ->
+                GroupedItem(index, actions.size, title, onClick = action, leading = { Icon(icon, null) })
+            }
+        }
+    }
 }

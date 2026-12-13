@@ -115,6 +115,10 @@ public class DirectAccessProps implements Serializable {
      */
     public boolean skipClosingPairs = true;
     /**
+     * Lumen: deleting the opening symbol of an empty pair also deletes the closing one.
+     */
+    public boolean deleteEmptyPairs = true;
+    /**
      * Show auto-completion even when there is composing text set by the IME in editor.
      * <p>
      * Note: composing text is usually a small piece of text you are typing. It is displayed with an

@@ -28,6 +28,13 @@ object LumenIcons {
     val Refresh = icon("M20 11a8 8 0 1 0-2 6 M20 4v7h-7")
     val Collapse = icon("M7 4l5 5 5-5 M7 20l5-5 5 5")
 
+    val Settings = icon("M4 7h10 M18 7h2 M16 5v4 M4 17h4 M12 17h8 M10 15v4")
+    val Command = icon("M5 7l5 5-5 5 M13 17h6")
+    val Edit = icon("M4 20h4L19 9l-4-4L4 16z M13 7l4 4")
+    val Copy = icon("M9 9h11v11H9z M5 15H4V4h11v1")
+    val Trash = icon("M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13")
+    val Eye = icon("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6")
+
     private fun icon(path: String): ImageVector =
         ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(

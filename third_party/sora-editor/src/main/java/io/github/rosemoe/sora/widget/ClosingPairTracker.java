@@ -57,6 +57,10 @@ final class ClosingPairTracker {
         return positions.remove(Integer.valueOf(index));
     }
 
+    boolean contains(int index) {
+        return positions.contains(index);
+    }
+
     void clear() {
         positions.clear();
     }

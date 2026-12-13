@@ -1960,6 +1960,10 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
         } else {
             int col = cur.getLeftColumn();
             int line = cur.getLeftLine();
+            // Lumen: backspace inside an empty pair removes both symbols
+            if (deleteEmptyPair(line, col)) {
+                return;
+            }
             if (props.deleteEmptyLineFast || (props.deleteMultiSpaces != 1 && col > 0 && text.charAt(line, col - 1) == ' ')) {
                 // Check whether selection is in leading spaces
                 var text = this.text.getLine(cur.getLeftLine());
@@ -1994,7 +1998,14 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
                     }
 
                     if (props.deleteMultiSpaces != 1 && col > 0 && this.text.charAt(line, col - 1) == ' ') {
-                        this.text.delete(line, Math.max(0, col - (props.deleteMultiSpaces == -1 ? getTabWidth() : props.deleteMultiSpaces)), line, col);
+                        // Lumen: -1 goes back to the previous tab stop and never removes anything but spaces
+                        int width = props.deleteMultiSpaces == -1
+                                ? (col - 1) % getTabWidth() + 1 : props.deleteMultiSpaces;
+                        int start = col - 1;
+                        while (start > Math.max(0, col - width) && this.text.charAt(line, start - 1) == ' ') {
+                            start--;
+                        }
+                        this.text.delete(line, start, line, col);
                         return;
                     }
                 }
@@ -2041,6 +2052,27 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
             return false;
         }
         setSelection(line, column + 1);
+        return true;
+    }
+
+    /**
+     * Lumen: deletes {@code ()}, {@code []} or {@code {}} around the cursor. Quotes are only treated
+     * as a pair when they were auto inserted, since two adjacent quotes may belong to different strings.
+     */
+    private boolean deleteEmptyPair(int line, int column) {
+        if (!props.deleteEmptyPairs || column == 0 || column >= text.getColumnCount(line)) {
+            return false;
+        }
+        char open = text.charAt(line, column - 1);
+        char close = text.charAt(line, column);
+        boolean brackets = open == '(' && close == ')' || open == '[' && close == ']'
+                || open == '{' && close == '}';
+        boolean quotes = (open == '"' || open == '\'') && open == close
+                && closingPairs.contains(cursor.getLeft());
+        if (!brackets && !quotes) {
+            return false;
+        }
+        text.delete(line, column - 1, line, column + 1);
         return true;
     }
 

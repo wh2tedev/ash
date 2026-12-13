@@ -4,6 +4,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+### Added
+- Optional: delete empty pairs, delete by indent level, delete blank lines and minimap.
+- Search everything palette for files and commands.
+- Dynamic color.
+
+### Changed
+- Interface rebuilt on Material 3 Expressive: home, folder picker, explorer, tabs, toolbars and settings.
+- New modules `core/settings`, `feature/home` and `feature/settings`.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

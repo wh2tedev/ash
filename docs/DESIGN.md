@@ -5,14 +5,15 @@ density of IntelliJ's New UI. Chrome stays quiet so the code is the focus.
 
 ## Layout
 
-- Phone: toolbar, tabs, editor, symbol bar, status bar. The project tree is a drawer opened by button,
-  not by edge swipe, to avoid clashing with horizontal code scrolling.
+- Home: flexible app bar, recent projects as a segmented list, FAB menu.
+- Phone workbench: top bar, pill tabs, rounded editor sheet. A floating toolbar sits below the code while
+  reading; the symbol bar replaces it while the keyboard is open. The tree is a drawer.
 - Width of 840 dp or more: the tree is a permanent side pane.
 
 ## Rules
 
-- Frequent actions (undo, redo, save) are one tap; the rest live in the overflow menu.
-- Tree rows are 40 dp high and keys 44 dp: compact but tappable.
-- The editor background matches the app surface.
-- Selected tabs change shape as well as color.
+- Color, type and motion come from `MaterialTheme`; dynamic color is on by default.
+- Lists are segmented groups (`GroupedItem`); related choices are connected button groups.
+- Selection and press change shape as well as color.
+- Context actions open a bottom sheet. Touch targets are at least 40 dp.
 - Code font: JetBrains Mono.

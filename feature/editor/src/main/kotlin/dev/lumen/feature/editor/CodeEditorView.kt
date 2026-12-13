@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import dev.lumen.core.settings.EditorSettings
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import io.github.rosemoe.sora.event.SelectionChangeEvent
 import io.github.rosemoe.sora.lang.EmptyLanguage
@@ -112,6 +113,11 @@ fun CodeEditorView(
             it.isLineNumberEnabled = settings.lineNumbers
             it.props.stickyScroll = settings.stickyScroll
             it.props.skipClosingPairs = settings.skipClosingPairs
+            it.props.deleteEmptyPairs = settings.deleteEmptyPairs
+            it.props.deleteMultiSpaces = if (settings.blockIndentDelete) -1 else 1
+            it.props.deleteEmptyLineFast = settings.deleteBlankLines
+            it.props.showMinimap = settings.minimap
+            it.invalidate()
         },
     )
 }

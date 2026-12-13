@@ -1,8 +1,11 @@
 package dev.lumen.feature.editor
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +18,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,9 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.lumen.core.designsystem.FileBadge
 import dev.lumen.core.designsystem.LumenIcons
+import dev.lumen.core.designsystem.PillField
 import dev.lumen.core.designsystem.ToolButton
 import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.EditorSearcher
@@ -42,26 +49,30 @@ import io.github.rosemoe.sora.widget.SelectionMovement
 fun EditorTabs(viewModel: EditorViewModel, onClose: (OpenDocument) -> Unit) {
     val colors = MaterialTheme.colorScheme
     LazyRow(
-        Modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items(viewModel.documents, key = { System.identityHashCode(it) }) { document ->
             val selected = document == viewModel.active
+            val corner by animateDpAsState(if (selected) 20.dp else 10.dp, label = "tabShape")
             Row(
                 Modifier
-                    .clip(RoundedCornerShape(if (selected) 18.dp else 10.dp))
-                    .background(if (selected) colors.secondaryContainer else Color.Transparent)
+                    .clip(RoundedCornerShape(corner))
+                    .background(if (selected) colors.secondaryContainer else colors.surfaceContainerHigh)
                     .clickable { viewModel.active = document }
-                    .height(36.dp)
-                    .padding(start = 14.dp),
+                    .height(40.dp)
+                    .padding(start = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    (if (document.isDirty) "● " else "") + document.file.name,
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                FileBadge(document.file.extension)
+                Text(document.file.name, style = MaterialTheme.typography.labelLarge)
                 Box(Modifier.clickable { onClose(document) }.size(36.dp), contentAlignment = Alignment.Center) {
-                    Icon(LumenIcons.Close, "Close ${document.file.name}", Modifier.size(14.dp))
+                    if (document.isDirty) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(colors.primary))
+                    } else {
+                        Icon(LumenIcons.Close, "Close ${document.file.name}", Modifier.size(14.dp))
+                    }
                 }
             }
         }
@@ -70,30 +81,39 @@ fun EditorTabs(viewModel: EditorViewModel, onClose: (OpenDocument) -> Unit) {
 
 private val SYMBOLS = listOf("{", "}", "(", ")", "=", ".", ",", "\"", ":", "[", "]", "<", ">", "-", "+", "*", "/", "!", "?", "&", "|", "_", "@", "$", ";")
 
-/** Accessory row above the keyboard with keys that are slow to reach on phones. */
+/** Keyboard accessory: history pinned at the start, then keys that are slow to reach on phones. */
 @Composable
-fun SymbolBar(editor: CodeEditor) {
+fun SymbolBar(editor: CodeEditor, canUndo: Boolean, canRedo: Boolean) {
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
-            .horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Key("Tab") { editor.indentOrCommitTab() }
-        Key("←") { editor.moveSelection(SelectionMovement.LEFT) }
-        Key("→") { editor.moveSelection(SelectionMovement.RIGHT) }
-        Key("↑") { editor.moveSelection(SelectionMovement.UP) }
-        Key("↓") { editor.moveSelection(SelectionMovement.DOWN) }
-        SYMBOLS.forEach { symbol -> Key(symbol) { editor.commitText(symbol, false, true) } }
+        ToolButton(LumenIcons.Undo, "Undo", canUndo) { editor.undo() }
+        ToolButton(LumenIcons.Redo, "Redo", canRedo) { editor.redo() }
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Key("Tab") { editor.indentOrCommitTab() }
+            Key("←") { editor.moveSelection(SelectionMovement.LEFT) }
+            Key("→") { editor.moveSelection(SelectionMovement.RIGHT) }
+            Key("↑") { editor.moveSelection(SelectionMovement.UP) }
+            Key("↓") { editor.moveSelection(SelectionMovement.DOWN) }
+            SYMBOLS.forEach { symbol -> Key(symbol) { editor.commitText(symbol, false, true) } }
+        }
     }
 }
 
 @Composable
 private fun Key(label: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val corner by animateDpAsState(if (pressed) 20.dp else 10.dp, label = "keyShape")
     Box(
-        Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick)
+        Modifier.clip(RoundedCornerShape(corner))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick)
             .defaultMinSize(minWidth = 40.dp, minHeight = 44.dp).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MaterialTheme.typography.titleSmall)
+        Text(label, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -121,34 +141,31 @@ fun FindBar(editor: CodeEditor, onClose: () -> Unit) {
 
     DisposableEffect(editor) { onDispose { editor.searcher.stopSearch() } }
 
-    Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 8.dp, vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(query, { query = it; search() }, Modifier.weight(1f), label = { Text("Find") }, singleLine = true)
-            ToolButton(LumenIcons.Up, "Previous match") { withResults { gotoPrevious() } }
-            ToolButton(LumenIcons.Down, "Next match") { withResults { gotoNext() } }
-            ToolButton(LumenIcons.Close, "Close search", onClick = onClose)
-        }
-        OutlinedTextField(replacement, { replacement = it }, Modifier.fillMaxWidth(), label = { Text("Replace with") }, singleLine = true)
-        Row {
-            TextButton(onClick = { matchCase = !matchCase; search() }) { Text(if (matchCase) "✓ Match case" else "Match case") }
-            TextButton(onClick = { regex = !regex; search() }) { Text(if (regex) "✓ Regex" else "Regex") }
-            TextButton(onClick = { withResults { replaceCurrentMatch(replacement) } }) { Text("Replace") }
-            TextButton(onClick = { withResults { replaceAll(replacement) } }) { Text("All") }
+    Surface(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        RoundedCornerShape(28.dp),
+        MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PillField(query, { query = it; search() }, "Find", Modifier.weight(1f))
+                ToolButton(LumenIcons.Up, "Previous match") { withResults { gotoPrevious() } }
+                ToolButton(LumenIcons.Down, "Next match") { withResults { gotoNext() } }
+                ToolButton(LumenIcons.Close, "Close search", onClick = onClose)
+            }
+            PillField(replacement, { replacement = it }, "Replace with", Modifier.fillMaxWidth())
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(matchCase, { matchCase = !matchCase; search() }, { Text("Match case") })
+                FilterChip(regex, { regex = !regex; search() }, { Text("Regex") })
+                TextButton(onClick = { withResults { replaceCurrentMatch(replacement) } }) { Text("Replace") }
+                TextButton(onClick = { withResults { replaceAll(replacement) } }) { Text("Replace all") }
+            }
         }
     }
 }
 
-@Composable
-fun StatusBar(viewModel: EditorViewModel, editor: CodeEditor, document: OpenDocument) {
-    viewModel.editorTick // recompose on cursor movement
+/** One line summary of the cursor position and language. */
+fun documentStatus(editor: CodeEditor, document: OpenDocument): String {
     val cursor = editor.cursor
-    Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(horizontal = 12.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        val style = MaterialTheme.typography.labelSmall
-        Text("Ln ${cursor.leftLine + 1}, Col ${cursor.leftColumn + 1}", style = style)
-        Text("${document.language.label} · UTF-8", style = style)
-    }
+    return "${document.language.label} · Ln ${cursor.leftLine + 1}, Col ${cursor.leftColumn + 1}"
 }
