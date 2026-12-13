@@ -1,5 +1,5 @@
 import { EditorState, Compartment } from '@codemirror/state'
-import { autocompletion, closeBrackets, completeFromList, nextSnippetField, snippetCompletion, snippetKeymap } from '@codemirror/autocomplete'
+import { autocompletion, closeBrackets, completeFromList, nextSnippetField, snippetCompletion } from '@codemirror/autocomplete'
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, drawSelection, rectangularSelection, crosshairCursor } from '@codemirror/view'
 import { defaultHighlightStyle, syntaxHighlighting, indentOnInput, bracketMatching } from '@codemirror/language'
 import { history, historyKeymap, indentWithTab, undo, redo, undoDepth, redoDepth } from '@codemirror/commands'
@@ -13,6 +13,7 @@ import { markdown } from '@codemirror/lang-markdown'
 import { StreamLanguage } from '@codemirror/language'
 import { kotlin } from '@fazelstudio/codemirror-lang-kotlin'
 import { lua } from '@codemirror/legacy-modes/mode/lua'
+import { snippetKeymapExtension } from './extensions.js'
 import { isEnvelope, normalizeEditorText } from './protocol.js'
 
 type Envelope = { version: 1; id: string; type: string; payload?: Record<string, unknown> }
@@ -60,7 +61,7 @@ const templates = [
 
 const baseExtensions = [
   autocompletion({ override: [completeFromList(templates)], activateOnTyping: true }),
-  snippetKeymap,
+  snippetKeymapExtension,
   id.of([]), settings.of([]), theme.of([]), language.of([]), history(), search(), drawSelection(), rectangularSelection(), crosshairCursor(),
   indentOnInput(), bracketMatching(), closeBrackets(), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
   keymap.of([...historyKeymap, ...searchKeymap, indentWithTab]),
