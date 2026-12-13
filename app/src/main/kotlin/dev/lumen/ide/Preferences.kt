@@ -28,6 +28,7 @@ class PreferencesViewModel(application: Application) : AndroidViewModel(applicat
                 lineNumbers = store.getBoolean("lineNumbers", defaults.lineNumbers),
                 stickyScroll = store.getBoolean("stickyScroll", defaults.stickyScroll),
                 autoSave = store.getBoolean("autoSave", defaults.autoSave),
+                skipClosingPairs = store.getBoolean("skipClosingPairs", defaults.skipClosingPairs),
             )
         },
     )
@@ -52,6 +53,7 @@ class PreferencesViewModel(application: Application) : AndroidViewModel(applicat
             .putBoolean("lineNumbers", settings.lineNumbers)
             .putBoolean("stickyScroll", settings.stickyScroll)
             .putBoolean("autoSave", settings.autoSave)
+            .putBoolean("skipClosingPairs", settings.skipClosingPairs)
             .apply()
     }
 

@@ -7,6 +7,8 @@ lifecycle = "2.11.0"
 coreKtx = "1.19.1"
 coroutines = "1.11.0"
 sora = "0.24.7"
+androidxAnnotation = "1.11.0"
+androidxCollection = "1.6.0"
 junit = "4.13.2"
 
 [libraries]
@@ -23,6 +25,7 @@ compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 sora-bom = { module = "io.github.rosemoe:editor-bom", version.ref = "sora" }
-sora-editor = { module = "io.github.rosemoe:editor" }
+androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
+androidx-collection = { module = "androidx.collection:collection", version.ref = "androidxCollection" }
 sora-textmate = { module = "io.github.rosemoe:language-textmate" }
 junit = { module = "junit:junit", version.ref = "junit" }

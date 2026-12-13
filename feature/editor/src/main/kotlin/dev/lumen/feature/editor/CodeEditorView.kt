@@ -111,6 +111,7 @@ fun CodeEditorView(
             it.setWordwrap(settings.wordWrap)
             it.isLineNumberEnabled = settings.lineNumbers
             it.props.stickyScroll = settings.stickyScroll
+            it.props.skipClosingPairs = settings.skipClosingPairs
         },
     )
 }

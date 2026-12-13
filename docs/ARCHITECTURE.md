@@ -6,6 +6,7 @@ feature/editor       Sora integration, tabs, documents, find bar, languages
 feature/explorer     project tree UI and state
 core/workspace       file system access and tree model (no UI)
 core/designsystem    theme, icons, shared components
+third_party/sora-editor  modified Sora Editor core (LGPL-2.1)
 build-logic          Gradle convention plugins
 ```
 
@@ -19,8 +20,8 @@ Dependencies point downwards: `app -> feature -> core`. Feature modules never de
 - **State lives in ViewModels**, disk I/O runs on `Dispatchers.IO`.
 - **`java.io.File` over SAF** for speed and for future compilers and tools. A SAF backend behind
   `core/workspace` would add access to document providers.
-- **Sora is consumed from Maven Central.** To patch it, include its source as a Gradle composite build
-  (`includeBuild`) and keep the changes in a fork so upstream updates remain mergeable.
+- **Sora's core is vendored** in `third_party/sora-editor` so it can be modified; TextMate support still
+  comes from Maven Central. Keep local changes small and listed in that folder's README.
 
 ## Adding a language
 

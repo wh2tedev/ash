@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+### Added
+- Skip closing pairs: typing an auto inserted `) ] } " '` moves past it. Can be turned off in settings.
+
+### Changed
+- Sora Editor's core is now built from vendored, modified source in `third_party/sora-editor`.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

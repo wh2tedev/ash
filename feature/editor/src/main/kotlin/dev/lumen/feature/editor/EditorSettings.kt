@@ -8,4 +8,5 @@ data class EditorSettings(
     val lineNumbers: Boolean = true,
     val stickyScroll: Boolean = true,
     val autoSave: Boolean = true,
+    val skipClosingPairs: Boolean = true,
 )

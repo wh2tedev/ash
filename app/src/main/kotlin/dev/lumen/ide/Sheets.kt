@@ -69,6 +69,7 @@ fun SettingsSheet(preferences: PreferencesViewModel, onDismiss: () -> Unit) {
             Toggle("Word wrap", settings.wordWrap) { update(settings.copy(wordWrap = it)) }
             Toggle("Line numbers", settings.lineNumbers) { update(settings.copy(lineNumbers = it)) }
             Toggle("Sticky scroll", settings.stickyScroll) { update(settings.copy(stickyScroll = it)) }
+            Toggle("Skip closing pairs", settings.skipClosingPairs) { update(settings.copy(skipClosingPairs = it)) }
             Toggle("Auto save when leaving the app", settings.autoSave) { update(settings.copy(autoSave = it)) }
             Text("Lumen $version", style = MaterialTheme.typography.labelMedium)
         }
