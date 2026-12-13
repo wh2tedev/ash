@@ -26,11 +26,13 @@ let currentId = ''
 const changeTimers = new Map<string, number>()
 let nativePort: MessagePort | null = null
 
-const send = (type: string, payload: Record<string, unknown> = {}, targetId = currentId) => {
+const send = (type: string, payload: Record<string, unknown> = {}, targetId = currentId || 'bootstrap') => {
   const message = JSON.stringify({ version: 1, id: targetId, type, payload })
   if (nativePort) nativePort.postMessage(message)
   else window.LumenBridge?.postMessage(message)
 }
+window.addEventListener('error', event => send('error', { message: event.message || 'Unknown editor script error' }))
+window.addEventListener('unhandledrejection', event => send('error', { message: String(event.reason ?? 'Unhandled editor promise rejection') }))
 const languageExtension = (name: string) => {
   switch (name.toLowerCase()) {
     case 'kt': case 'kts': case 'kotlin': return kotlin()
@@ -184,8 +186,10 @@ function receive(raw: string) {
   }
 }
 window.addEventListener('message', event => {
+  // Native postWebMessage has no browsing-context origin. Trust only the one-port handshake
+  // delivered to this locally loaded page; Android pins its target origin to our HTTPS asset origin.
   const port = event.ports?.[0]
-  if (!port || event.origin !== 'https://appassets.androidplatform.net') return
+  if (event.data !== 'connect' || event.ports?.length !== 1 || !port) return
   nativePort = port
   nativePort.onmessage = message => receive(String(message.data))
   nativePort.start()

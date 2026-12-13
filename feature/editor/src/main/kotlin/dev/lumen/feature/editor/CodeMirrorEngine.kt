@@ -51,6 +51,7 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
     private var webView: WebView? = null
     private var nativePort: WebMessagePortCompat? = null
     private var channelReady = false
+    private var pageReady = false
     private var boundId: String? = null
     private var onTextChanged: ((OpenDocument, String) -> Unit)? = null
     private var hostError: ((String) -> Unit)? = null
@@ -260,15 +261,30 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
 
             override fun onPageFinished(view: WebView, url: String) {
                 if (url != EDITOR_URL) return
+                pageReady = false
                 attachMessagePort(view)
+                view.postDelayed({
+                    if (webView === view && !pageReady) {
+                        fail(view, "CodeMirror did not finish initializing. Check the Android System WebView and retry.")
+                    }
+                }, 5_000)
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) fail(view, "Could not load the local CodeMirror page: ${error.description}")
+            }
+
+            override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+                if (request.isForMainFrame) fail(view, "Could not load the local CodeMirror page (HTTP ${response.statusCode}).")
             }
 
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
                 channelReady = false
+                pageReady = false
                 nativePort = null
                 webView = null
                 boundId = null
-                        view.post {
+                view.post {
                     (view.parent as? ViewGroup)?.removeView(view)
                     view.destroy()
                     mutableGeneration.value += 1
@@ -322,7 +338,13 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
             when (message.optString("type")) {
                 "ready" -> {
                     val view = webView ?: return
+                    pageReady = true
                     view.post { view.alpha = 1f }
+                }
+                "error" -> {
+                    val detail = payload.optString("message", "Unknown editor script error")
+                    webView?.let { view -> view.post { view.alpha = 1f } }
+                    hostError?.invoke("CodeMirror failed to start: $detail")
                 }
                 "changed" -> {
                     val document = documents[id] ?: return
@@ -348,6 +370,11 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
                 }
             }
         }.onFailure { hostError?.invoke("CodeMirror bridge message rejected: ${it.message}") }
+    }
+
+    private fun fail(view: WebView, message: String) {
+        view.post { if (webView === view) view.alpha = 1f }
+        hostError?.invoke(message)
     }
 
     private fun blockedResponse() = WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(byteArrayOf()))
