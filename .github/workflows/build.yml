@@ -31,8 +31,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: editor-web/package-lock.json
       - name: Build offline CodeMirror assets
         working-directory: editor-web
         run: npm install --package-lock-only --ignore-scripts && npm ci && npm test && npm run build
@@ -79,8 +77,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: editor-web/package-lock.json
       - name: Build offline CodeMirror assets
         working-directory: editor-web
         run: npm install --package-lock-only --ignore-scripts && npm ci && npm test && npm run build
