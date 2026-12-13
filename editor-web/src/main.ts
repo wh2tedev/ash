@@ -1,7 +1,7 @@
 import { EditorState, Compartment } from '@codemirror/state'
 import { autocompletion, closeBrackets, completeFromList, nextSnippetField, snippetCompletion } from '@codemirror/autocomplete'
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, drawSelection, rectangularSelection, crosshairCursor } from '@codemirror/view'
-import { defaultHighlightStyle, syntaxHighlighting, indentOnInput, bracketMatching } from '@codemirror/language'
+import { indentOnInput, bracketMatching } from '@codemirror/language'
 import { history, historyKeymap, indentWithTab, undo, redo, undoDepth, redoDepth } from '@codemirror/commands'
 import { search, searchKeymap, SearchQuery, setSearchQuery, findNext, findPrevious, replaceNext, replaceAll } from '@codemirror/search'
 import { javascript } from '@codemirror/lang-javascript'
@@ -13,7 +13,7 @@ import { markdown } from '@codemirror/lang-markdown'
 import { StreamLanguage } from '@codemirror/language'
 import { kotlin } from '@fazelstudio/codemirror-lang-kotlin'
 import { lua } from '@codemirror/legacy-modes/mode/lua'
-import { snippetKeymapExtension } from './extensions.js'
+import { editorSyntaxHighlighting, snippetKeymapExtension } from './extensions.js'
 import { isEnvelope, normalizeEditorText } from './protocol.js'
 
 type Envelope = { version: 1; id: string; type: string; payload?: Record<string, unknown> }
@@ -63,7 +63,7 @@ const baseExtensions = [
   autocompletion({ override: [completeFromList(templates)], activateOnTyping: true }),
   snippetKeymapExtension,
   id.of([]), settings.of([]), theme.of([]), language.of([]), history(), search(), drawSelection(), rectangularSelection(), crosshairCursor(),
-  indentOnInput(), bracketMatching(), closeBrackets(), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+  indentOnInput(), bracketMatching(), closeBrackets(), editorSyntaxHighlighting,
   keymap.of([...historyKeymap, ...searchKeymap, indentWithTab]),
   EditorView.updateListener.of(update => {
     if (update.docChanged) {
@@ -152,6 +152,13 @@ function receive(raw: string) {
       root.style.setProperty('--editor-fg', String(p.foreground ?? '#1b1b1f'))
       root.style.setProperty('--editor-caret', String(p.caret ?? p.foreground ?? '#1b1b1f'))
       root.style.colorScheme = String(p.dark ? 'dark' : 'light')
+      root.style.setProperty('--editor-token-keyword', p.dark ? '#d2a8ff' : '#8250df')
+      root.style.setProperty('--editor-token-comment', p.dark ? '#8b949e' : '#667085')
+      root.style.setProperty('--editor-token-string', p.dark ? '#a5d6ff' : '#0a3069')
+      root.style.setProperty('--editor-token-number', p.dark ? '#79c0ff' : '#0550ae')
+      root.style.setProperty('--editor-token-literal', p.dark ? '#ff7b72' : '#cf222e')
+      root.style.setProperty('--editor-token-type', p.dark ? '#ffa657' : '#953800')
+      root.style.setProperty('--editor-token-function', p.dark ? '#d2a8ff' : '#8250df')
       view?.dispatch({ effects: theme.reconfigure(EditorView.theme({
         '&': { backgroundColor: String(p.background ?? '#ffffff'), color: String(p.foreground ?? '#1b1b1f') },
         '.cm-gutters': { backgroundColor: String(p.background ?? '#ffffff'), color: String(p.foreground ?? '#1b1b1f') },

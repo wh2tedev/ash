@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ### Fixed
 - Aligned `@codemirror/state` with the version required by `@codemirror/view` so the offline bundle loads a single CodeMirror state runtime.
 - Wrapped the snippet key bindings with `keymap.of` so the initial editor state contains only valid CodeMirror extensions.
+- Replaced the fixed light syntax palette with theme-aware, high-contrast colors for dark and light editor surfaces.
 
 ## [0.2.0] - 2026-12-13
 
