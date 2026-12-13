@@ -52,7 +52,6 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
     private var nativePort: WebMessagePortCompat? = null
     private var channelReady = false
     private var boundId: String? = null
-    private var activeDocument: OpenDocument? = null
     private var onTextChanged: ((OpenDocument, String) -> Unit)? = null
     private var hostError: ((String) -> Unit)? = null
 
@@ -127,7 +126,7 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
     override fun close(document: OpenDocument) {
         documents.remove(document.editorId)
         loadedRevision.remove(document.editorId)
-        if (boundId == document.editorId) { boundId = null; activeDocument = null }
+        if (boundId == document.editorId) { boundId = null }
         send("close", document.editorId)
     }
 
@@ -136,7 +135,6 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
         documents.clear()
         loadedRevision.clear()
         boundId = null
-        activeDocument = null
     }
 
     private fun bind(
@@ -153,7 +151,6 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
             (document.lastEditedBy == EditorEngineKind.SORA && knownRevision != document.revision)
         if (boundId != document.editorId || reset) {
             boundId = document.editorId
-            activeDocument = document
             val density = appContext.resources.displayMetrics.scaledDensity
             send(
                 "theme",
@@ -271,8 +268,7 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
                 nativePort = null
                 webView = null
                 boundId = null
-                activeDocument = null
-                view.post {
+                        view.post {
                     (view.parent as? ViewGroup)?.removeView(view)
                     view.destroy()
                     mutableGeneration.value += 1
