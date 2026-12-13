@@ -1,5 +1,5 @@
 import { EditorState, Compartment } from '@codemirror/state'
-import { autocompletion, closeBrackets, completeFromList, snippetCompletion } from '@codemirror/autocomplete'
+import { autocompletion, closeBrackets, completeFromList, nextSnippetField, snippetCompletion, snippetKeymap } from '@codemirror/autocomplete'
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, drawSelection, rectangularSelection, crosshairCursor } from '@codemirror/view'
 import { defaultHighlightStyle, syntaxHighlighting, indentOnInput, bracketMatching } from '@codemirror/language'
 import { history, historyKeymap, indentWithTab, undo, redo, undoDepth, redoDepth } from '@codemirror/commands'
@@ -58,6 +58,7 @@ const templates = [
 
 const baseExtensions = [
   autocompletion({ override: [completeFromList(templates)], activateOnTyping: true }),
+  snippetKeymap,
   id.of([]), settings.of([]), theme.of([]), language.of([]), history(), search(), drawSelection(), rectangularSelection(), crosshairCursor(),
   indentOnInput(), bracketMatching(), closeBrackets(), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
   keymap.of([...historyKeymap, ...searchKeymap, indentWithTab]),
@@ -168,7 +169,7 @@ function receive(raw: string) {
     case 'closeFind': if (view && currentId === message.id) view.focus(); break
     case 'replace': if (view) { const { from, to } = view.state.selection.main; view.dispatch({ changes: { from, to, insert: String(p.text ?? '') } }) }; break
     case 'insert': if (view && currentId === message.id) { view.dispatch(view.state.replaceSelection(String(p.text ?? ''))); view.focus() }; break
-    case 'indent': if (view && currentId === message.id) { indentWithTab(view); view.focus() }; break
+    case 'indent': if (view && currentId === message.id) { if (!nextSnippetField(view)) indentWithTab(view); view.focus() }; break
     case 'move': if (view && currentId === message.id) {
       const selection = view.state.selection.main
       const line = view.state.doc.lineAt(selection.head)
