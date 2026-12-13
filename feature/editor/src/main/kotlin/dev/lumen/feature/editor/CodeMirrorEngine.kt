@@ -229,7 +229,10 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
             .build()
         val view = WebView(context).apply {
             setBackgroundColor(background)
-            alpha = 0f
+            // Keep the WebView visible while its local page initializes. A transparent
+            // WebView still receives touches, but its compositor surface may not repaint
+            // correctly after being promoted from alpha 0 to alpha 1.
+            alpha = 1f
             isFocusable = true
             isFocusableInTouchMode = true
             settings.javaScriptEnabled = true
@@ -337,13 +340,11 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
             val payload = message.optJSONObject("payload") ?: JSONObject()
             when (message.optString("type")) {
                 "ready" -> {
-                    val view = webView ?: return
+                    webView ?: return
                     pageReady = true
-                    view.post { view.alpha = 1f }
                 }
                 "error" -> {
                     val detail = payload.optString("message", "Unknown editor script error")
-                    webView?.let { view -> view.post { view.alpha = 1f } }
                     hostError?.invoke("CodeMirror failed to start: $detail")
                 }
                 "changed" -> {
@@ -373,7 +374,7 @@ class CodeMirrorEngine(context: Context) : EditorEngine {
     }
 
     private fun fail(view: WebView, message: String) {
-        view.post { if (webView === view) view.alpha = 1f }
+        if (webView !== view) return
         hostError?.invoke(message)
     }
 
