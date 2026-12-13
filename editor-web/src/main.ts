@@ -1,6 +1,6 @@
 import { EditorState, Compartment } from '@codemirror/state'
-import { autocompletion, completeFromList, snippetCompletion } from '@codemirror/autocomplete'
-import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, drawSelection, rectangularSelection, crosshairCursor, closeBrackets } from '@codemirror/view'
+import { autocompletion, closeBrackets, completeFromList, snippetCompletion } from '@codemirror/autocomplete'
+import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, drawSelection, rectangularSelection, crosshairCursor } from '@codemirror/view'
 import { defaultHighlightStyle, syntaxHighlighting, indentOnInput, bracketMatching } from '@codemirror/language'
 import { history, historyKeymap, indentWithTab, undo, redo, undoDepth, redoDepth } from '@codemirror/commands'
 import { search, searchKeymap, SearchQuery, setSearchQuery, findNext, findPrevious, replaceNext, replaceAll } from '@codemirror/search'
