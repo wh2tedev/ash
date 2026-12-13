@@ -26,6 +26,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: editor-web/package-lock.json
+      - name: Build offline CodeMirror assets
+        working-directory: editor-web
+        run: npm ci && npm test && npm run build
       - uses: gradle/actions/setup-gradle@v5
       - name: Test and build debug APK
         run: bash gradlew :core:workspace:testDebugUnitTest :app:assembleDebug --stacktrace
@@ -33,6 +41,11 @@ jobs:
         with:
           name: lumen-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: editor-web-lockfile
+          path: editor-web/package-lock.json
           if-no-files-found: error
 
   release:
@@ -48,6 +61,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: editor-web/package-lock.json
+      - name: Build offline CodeMirror assets
+        working-directory: editor-web
+        run: npm ci && npm test && npm run build
       - uses: gradle/actions/setup-gradle@v5
       - name: Decode signing key
         env:

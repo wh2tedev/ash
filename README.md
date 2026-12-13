@@ -1,11 +1,11 @@
 # Lumen (working name)
 
-A native Android code editor built to grow into an IDE. Kotlin and Jetpack Compose first, powered by
-[Sora Editor](https://github.com/Rosemoe/sora-editor).
+A native Android code editor built to grow into an IDE. Kotlin and Jetpack Compose first, with CodeMirror 6
+as the default editor and Sora Editor available in Settings for comparison.
 
 ## Features
 
-- Tabs with independent undo history, sticky scroll, word wrap, regex find and replace.
+- Tabs with independent undo history, word wrap, regex find and replace.
 - Project tree with compacted folders (`com/example/app`) and long-press actions.
 - Go to file, recent projects, symbol bar above the keyboard.
 - Highlighting for Kotlin, Java, XML, Python, JavaScript, HTML, Markdown and Lua.
@@ -27,8 +27,13 @@ storage of other apps, so projects kept in Termux's home (`~/...`) must be moved
 ## Build
 
 ```sh
+cd editor-web && npm ci && npm test && npm run build && cd ..
 ./gradlew :app:assembleDebug   # JDK 17+ and Android SDK 37.1
 ```
+
+The generated CodeMirror bundle is intentionally excluded from Git. Build it before Gradle; GitHub
+Actions runs the npm tests and packages the bundle before building the APK. Sticky scroll is available
+only when Sora is selected.
 
 ## Documentation
 

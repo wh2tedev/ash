@@ -5,6 +5,10 @@
 
 Before 1.0, a MINOR bump may contain breaking changes.
 
+For Android builds, install Node.js/npm and run `cd editor-web && npm ci && npm test && npm run build`
+before Gradle. CI runs these commands in both the build and release jobs. `package-lock.json` must be
+generated and committed after changing `editor-web/package.json`.
+
 ## Release
 
 1. Note changes under `[Unreleased]` in `CHANGELOG.md` as you work.

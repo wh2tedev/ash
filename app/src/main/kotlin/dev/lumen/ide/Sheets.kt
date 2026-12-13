@@ -31,17 +31,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.lumen.core.workspace.Workspace
+import dev.lumen.feature.editor.EditorEngineKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsSheet(preferences: PreferencesViewModel, onDismiss: () -> Unit) {
+fun SettingsSheet(
+    preferences: PreferencesViewModel,
+    onDismiss: () -> Unit,
+    onEngineSwitch: (EditorEngineKind) -> Unit,
+) {
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     val settings = preferences.editor
     val update = preferences::updateEditor
+    var engineConfirmation by remember { mutableStateOf<EditorEngineKind?>(null) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -58,6 +64,16 @@ fun SettingsSheet(preferences: PreferencesViewModel, onDismiss: () -> Unit) {
                     )
                 }
             }
+            Text("Editor engine")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(EditorEngineKind.CODE_MIRROR, EditorEngineKind.SORA).forEach { engine ->
+                    FilterChip(
+                        selected = settings.engine == engine,
+                        onClick = { if (settings.engine != engine) engineConfirmation = engine },
+                        label = { Text(if (engine == EditorEngineKind.CODE_MIRROR) "CodeMirror" else "Sora") },
+                    )
+                }
+            }
             Text("Font size: ${settings.fontSize.roundToInt()} sp")
             Slider(settings.fontSize, { update(settings.copy(fontSize = it.roundToInt().toFloat())) }, valueRange = 10f..24f)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -68,10 +84,29 @@ fun SettingsSheet(preferences: PreferencesViewModel, onDismiss: () -> Unit) {
             }
             Toggle("Word wrap", settings.wordWrap) { update(settings.copy(wordWrap = it)) }
             Toggle("Line numbers", settings.lineNumbers) { update(settings.copy(lineNumbers = it)) }
-            Toggle("Sticky scroll", settings.stickyScroll) { update(settings.copy(stickyScroll = it)) }
+            if (settings.engine == EditorEngineKind.CODE_MIRROR) {
+                Text("Sticky scroll is unavailable with CodeMirror.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                Toggle("Sticky scroll", settings.stickyScroll) { update(settings.copy(stickyScroll = it)) }
+            }
             Toggle("Auto save when leaving the app", settings.autoSave) { update(settings.copy(autoSave = it)) }
             Text("Lumen $version", style = MaterialTheme.typography.labelMedium)
         }
+    }
+
+    engineConfirmation?.let { nextEngine ->
+        AlertDialog(
+            onDismissRequest = { engineConfirmation = null },
+            title = { Text("Switch editor engine?") },
+            text = { Text("Open text and modified status will be kept. The undo history for the previous engine will be reset.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onEngineSwitch(nextEngine)
+                    engineConfirmation = null
+                }) { Text("Switch") }
+            },
+            dismissButton = { TextButton(onClick = { engineConfirmation = null }) { Text("Cancel") } },
+        )
     }
 }
 

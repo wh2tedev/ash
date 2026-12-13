@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,9 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.lumen.core.designsystem.LumenIcons
 import dev.lumen.core.designsystem.ToolButton
-import io.github.rosemoe.sora.widget.CodeEditor
-import io.github.rosemoe.sora.widget.EditorSearcher
-import io.github.rosemoe.sora.widget.SelectionMovement
 
 @Composable
 fun EditorTabs(viewModel: EditorViewModel, onClose: (OpenDocument) -> Unit) {
@@ -72,17 +70,17 @@ private val SYMBOLS = listOf("{", "}", "(", ")", "=", ".", ",", "\"", ":", "[", 
 
 /** Accessory row above the keyboard with keys that are slow to reach on phones. */
 @Composable
-fun SymbolBar(editor: CodeEditor) {
+fun SymbolBar(engine: EditorEngine) {
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
             .horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
     ) {
-        Key("Tab") { editor.indentOrCommitTab() }
-        Key("←") { editor.moveSelection(SelectionMovement.LEFT) }
-        Key("→") { editor.moveSelection(SelectionMovement.RIGHT) }
-        Key("↑") { editor.moveSelection(SelectionMovement.UP) }
-        Key("↓") { editor.moveSelection(SelectionMovement.DOWN) }
-        SYMBOLS.forEach { symbol -> Key(symbol) { editor.commitText(symbol, false, true) } }
+        Key("Tab") { engine.indent() }
+        Key("←") { engine.move("ArrowLeft") }
+        Key("→") { engine.move("ArrowRight") }
+        Key("↑") { engine.move("ArrowUp") }
+        Key("↓") { engine.move("ArrowDown") }
+        SYMBOLS.forEach { symbol -> Key(symbol) { engine.insert(symbol) } }
     }
 }
 
@@ -97,58 +95,44 @@ private fun Key(label: String, onClick: () -> Unit) {
     }
 }
 
-/** Find and replace panel backed by Sora's searcher. */
 @Composable
-fun FindBar(editor: CodeEditor, onClose: () -> Unit) {
+fun FindBar(engine: EditorEngine, onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var replacement by remember { mutableStateOf("") }
     var regex by remember { mutableStateOf(false) }
     var matchCase by remember { mutableStateOf(false) }
 
-    fun search() {
-        if (query.isEmpty()) {
-            editor.searcher.stopSearch()
-        } else {
-            // An incomplete regular expression is expected while typing.
-            runCatching { editor.searcher.search(query, EditorSearcher.SearchOptions(!matchCase, regex)) }
-        }
-    }
+    fun search() = engine.search(EditorSearch(query, replacement, regex, matchCase))
 
-    // Results arrive asynchronously, so navigation is only valid once a match is found.
-    fun withResults(action: EditorSearcher.() -> Unit) {
-        if (editor.searcher.hasQuery()) runCatching { editor.searcher.action() }
-    }
-
-    DisposableEffect(editor) { onDispose { editor.searcher.stopSearch() } }
+    DisposableEffect(engine) { onDispose { engine.search(EditorSearch("", "", regex, matchCase)) } }
 
     Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 8.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(query, { query = it; search() }, Modifier.weight(1f), label = { Text("Find") }, singleLine = true)
-            ToolButton(LumenIcons.Up, "Previous match") { withResults { gotoPrevious() } }
-            ToolButton(LumenIcons.Down, "Next match") { withResults { gotoNext() } }
+            ToolButton(LumenIcons.Up, "Previous match") { engine.findPrevious() }
+            ToolButton(LumenIcons.Down, "Next match") { engine.findNext() }
             ToolButton(LumenIcons.Close, "Close search", onClick = onClose)
         }
-        OutlinedTextField(replacement, { replacement = it }, Modifier.fillMaxWidth(), label = { Text("Replace with") }, singleLine = true)
+        OutlinedTextField(replacement, { replacement = it; search() }, Modifier.fillMaxWidth(), label = { Text("Replace with") }, singleLine = true)
         Row {
             TextButton(onClick = { matchCase = !matchCase; search() }) { Text(if (matchCase) "✓ Match case" else "Match case") }
             TextButton(onClick = { regex = !regex; search() }) { Text(if (regex) "✓ Regex" else "Regex") }
-            TextButton(onClick = { withResults { replaceCurrentMatch(replacement) } }) { Text("Replace") }
-            TextButton(onClick = { withResults { replaceAll(replacement) } }) { Text("All") }
+            TextButton(onClick = engine::replaceCurrent) { Text("Replace") }
+            TextButton(onClick = engine::replaceAll) { Text("All") }
         }
     }
 }
 
 @Composable
-fun StatusBar(viewModel: EditorViewModel, editor: CodeEditor, document: OpenDocument) {
-    viewModel.editorTick // recompose on cursor movement
-    val cursor = editor.cursor
+fun StatusBar(engine: EditorEngine, document: OpenDocument) {
+    val state by engine.state.collectAsState()
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(horizontal = 12.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         val style = MaterialTheme.typography.labelSmall
-        Text("Ln ${cursor.leftLine + 1}, Col ${cursor.leftColumn + 1}", style = style)
+        Text("Ln ${state.line + 1}, Col ${state.column + 1}", style = style)
         Text("${document.language.label} · UTF-8", style = style)
     }
 }

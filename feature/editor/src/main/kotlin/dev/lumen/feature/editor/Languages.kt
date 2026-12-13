@@ -14,6 +14,8 @@ enum class CodeLanguage(val label: String, val scope: String?, vararg val extens
     LUA("Lua", "source.lua", "lua"),
     PLAIN("Plain text", null);
 
+    val extension: String get() = extensions.firstOrNull().orEmpty()
+
     companion object {
         fun of(file: File): CodeLanguage =
             entries.firstOrNull { file.extension.lowercase() in it.extensions } ?: PLAIN

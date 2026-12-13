@@ -8,3 +8,12 @@
 | AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines | Apache-2.0 |
 
 Before a public release, verify and record the upstream source and license of each grammar and theme.
+# CodeMirror language support
+
+`@fazelstudio/codemirror-lang-kotlin` 0.3.0 is distributed under the MIT License.
+Copyright (c) fazelstudio contributors. Source: https://github.com/fazelstudio/codemirror-lang-kotlin
+
+The CodeMirror packages and language packages used by `editor-web` are distributed under the MIT
+License. Their exact versions are pinned in `editor-web/package.json` and `package-lock.json`.
+
+`@codemirror/autocomplete` 6.20.4 is distributed under the MIT License.

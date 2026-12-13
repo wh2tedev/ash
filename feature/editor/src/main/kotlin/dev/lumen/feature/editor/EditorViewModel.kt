@@ -8,21 +8,32 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lumen.core.workspace.TextFiles
-import io.github.rosemoe.sora.text.Content
+import dev.lumen.core.workspace.LineEnding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
-/** An open tab. [content] keeps its own undo history while the tab is alive. */
-class OpenDocument(file: File, val content: Content, val hasBom: Boolean, internal var diskTime: Long) {
+/** An open tab with engine-neutral text and file metadata. */
+class OpenDocument(
+    file: File,
+    text: String,
+    val hasBom: Boolean,
+    internal var diskTime: Long,
+    val lineEnding: LineEnding,
+) {
+    val editorId: String = UUID.randomUUID().toString()
+    var text by mutableStateOf(text)
+        internal set
     var file by mutableStateOf(file)
         internal set
     var isDirty by mutableStateOf(false)
         internal set
     internal var revision = 0
+    internal var lastEditedBy: EditorEngineKind? = null
     internal var line = 0
     internal var column = 0
 
@@ -42,6 +53,7 @@ class EditorViewModel : ViewModel() {
         internal set
 
     private val saveLock = Mutex()
+    var textProvider: suspend (OpenDocument) -> String = { it.text }
 
     fun open(file: File) {
         documents.firstOrNull { it.file == file }?.let { active = it; return }
@@ -50,7 +62,7 @@ class EditorViewModel : ViewModel() {
                 .onSuccess { snapshot ->
                     // A second tap may have opened it while we were reading.
                     val document = documents.firstOrNull { it.file == file }
-                        ?: OpenDocument(file, Content(snapshot.text), snapshot.hasBom, snapshot.lastModified)
+                        ?: OpenDocument(file, snapshot.text, snapshot.hasBom, snapshot.lastModified, snapshot.lineEnding)
                             .also(documents::add)
                     active = document
                 }
@@ -58,21 +70,34 @@ class EditorViewModel : ViewModel() {
         }
     }
 
-    internal fun onTextChanged(document: OpenDocument) {
+    internal fun onSoraTextChanged(document: OpenDocument, text: String) {
+        if (document !in documents || document.text == text) return
+        document.text = text
         document.revision++
         document.isDirty = true
+        document.lastEditedBy = EditorEngineKind.SORA
+        editorTick++
+    }
+
+    fun synchronizeText(document: OpenDocument, text: String, source: EditorEngineKind) {
+        if (document !in documents || document.text == text) return
+        document.text = text
+        document.revision++
+        document.isDirty = true
+        document.lastEditedBy = source
+        editorTick++
     }
 
     fun save(document: OpenDocument, overwrite: Boolean = false, silent: Boolean = false, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
             saveLock.withLock {
-                val text = document.content.toString()
+                val text = textProvider(document)
                 val revision = document.revision
                 val target = document.file
                 runCatching {
                     withContext(Dispatchers.IO) {
                         val changed = target.exists() && target.lastModified() != document.diskTime
-                        if (changed && !overwrite) null else TextFiles.write(target, text, document.hasBom)
+                        if (changed && !overwrite) null else TextFiles.write(target, text, document.hasBom, document.lineEnding)
                     }
                 }.onSuccess { time ->
                     if (time == null) {
