@@ -3,9 +3,11 @@ package dev.lumen.ide
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -14,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -55,9 +58,15 @@ fun LumenApp(model: SettingsViewModel, darkTheme: Boolean) {
         explorer.workspace == null -> Destination.HOME
         else -> Destination.WORKBENCH
     }
+    val motion = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     AnimatedContent(
         destination,
-        transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.96f)) togetherWith fadeOut() },
+        // Shared axis: going deeper slides forward, going back slides the other way.
+        transitionSpec = {
+            val side = if (targetState.ordinal > initialState.ordinal) 1 else -1
+            (slideInHorizontally(motion) { side * it / 5 } + fadeIn()) togetherWith
+                (slideOutHorizontally(motion) { -side * it / 5 } + fadeOut())
+        },
         label = "destination",
     ) { target ->
         when (target) {

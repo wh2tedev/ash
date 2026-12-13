@@ -10,8 +10,10 @@ sora = "0.24.7"
 androidxAnnotation = "1.11.0"
 androidxCollection = "1.6.0"
 junit = "4.13.2"
+symbols = "2.2.0"
 
 [libraries]
+material-symbols-rounded = { module = "io.github.hlcaptain:symbols-material-vectors-rounded", version.ref = "symbols" }
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-gradle-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }

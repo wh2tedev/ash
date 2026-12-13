@@ -2,6 +2,12 @@ package dev.lumen.feature.home
 
 import android.os.Environment
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,13 +47,6 @@ fun FolderPicker(onDismiss: () -> Unit, onPicked: (File) -> Unit) {
     var directory by remember { mutableStateOf(storage) }
     var creating by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
-    val folders by produceState(emptyList<File>(), directory, version) {
-        value = withContext(Dispatchers.IO) {
-            directory.listFiles().orEmpty()
-                .filter { it.isDirectory && !it.name.startsWith(".") }
-                .sortedBy { it.name.lowercase() }
-        }
-    }
     fun goUp() {
         if (directory == storage) onDismiss() else directory = directory.parentFile ?: storage
     }
@@ -57,22 +56,22 @@ fun FolderPicker(onDismiss: () -> Unit, onPicked: (File) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ToolButton(LumenIcons.Back, "Back", onClick = ::goUp)
             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                Text(directory.name, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
+                val title = if (directory == storage) "Internal storage" else directory.name
+                Text(title, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
                 Text(directory.path, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             TonalToolButton(LumenIcons.Add, "New folder") { creating = true }
         }
-        LazyColumn(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            itemsIndexed(folders, key = { _, file -> file.path }) { index, folder ->
-                GroupedItem(
-                    index = index,
-                    count = folders.size,
-                    title = folder.name,
-                    onClick = { directory = folder },
-                    leading = { Icon(LumenIcons.Folder, null, tint = MaterialTheme.colorScheme.primary) },
-                )
-            }
-        }
+        AnimatedContent(
+            directory to version,
+            Modifier.weight(1f).padding(vertical = 8.dp),
+            transitionSpec = {
+                val side = if (targetState.first.path.length >= initialState.first.path.length) 1 else -1
+                (slideInHorizontally { side * it / 4 } + fadeIn()) togetherWith
+                    (slideOutHorizontally { -side * it / 4 } + fadeOut())
+            },
+            label = "folders",
+        ) { target -> FolderList(target.first, target.second) { directory = it } }
         Button(onClick = { onPicked(directory) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
             Text("Open this folder")
         }
@@ -82,6 +81,28 @@ fun FolderPicker(onDismiss: () -> Unit, onPicked: (File) -> Unit) {
         NameDialog("New folder", onDismiss = { creating = false }) { name ->
             creating = false
             if ('/' !in name && File(directory, name).mkdir()) version++
+        }
+    }
+}
+
+@Composable
+private fun FolderList(directory: File, version: Int, onOpen: (File) -> Unit) {
+    val folders by produceState(emptyList<File>(), directory, version) {
+        value = withContext(Dispatchers.IO) {
+            directory.listFiles().orEmpty()
+                .filter { it.isDirectory && !it.name.startsWith(".") }
+                .sortedBy { it.name.lowercase() }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        itemsIndexed(folders, key = { _, file -> file.path }) { index, folder ->
+            GroupedItem(
+                index = index,
+                count = folders.size,
+                title = folder.name,
+                onClick = { onOpen(folder) },
+                leading = { Icon(LumenIcons.Folder, null, tint = MaterialTheme.colorScheme.primary) },
+            )
         }
     }
 }

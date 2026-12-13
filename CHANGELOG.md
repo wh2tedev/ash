@@ -4,6 +4,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
+### Added
+- Lumen Dark and Lumen Light syntax themes.
+- Motion for screens, tabs, tree, find bar, keyboard accessory and folder navigation.
+- Material Symbols Rounded icons.
+
+### Changed
+- Editor colors and spacing follow the app theme.
+- Expressive completion list, text action bar, magnifier and permission screen.
+
+### Fixed
+- Folder picker showed "0" as the storage root title.
+- Splash screen now follows the selected theme.
+- Pinch zoom was reset when the interface refreshed.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

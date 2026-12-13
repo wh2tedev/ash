@@ -101,7 +101,8 @@ public class EditorTextActionWindow extends EditorPopupWindow implements View.On
 
         applyColorScheme();
         setContentView(root);
-        setSize(0, (int) (this.editor.getDpUnit() * 48));
+        setSize(0, (int) (this.editor.getDpUnit() * 52));
+        getPopup().setElevation(6 * editor.getDpUnit()); // Lumen
         getPopup().setAnimationStyle(R.style.text_action_popup_animation);
 
         subscribeEvents();
@@ -117,7 +118,7 @@ public class EditorTextActionWindow extends EditorPopupWindow implements View.On
 
     protected void applyColorScheme() {
         GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(5 * editor.getDpUnit());
+        gd.setCornerRadius(26 * editor.getDpUnit()); // Lumen: pill toolbar
         gd.setColor(editor.getColorScheme().getColor(EditorColorScheme.TEXT_ACTION_WINDOW_BACKGROUND));
         rootView.setBackground(gd);
         int color = editor.getColorScheme().getColor(EditorColorScheme.TEXT_ACTION_WINDOW_ICON_COLOR);

@@ -3,6 +3,8 @@ package dev.lumen.feature.editor
 import android.content.Context
 import android.graphics.Typeface
 import android.view.ViewGroup
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,7 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.lumen.core.settings.EditorSettings
@@ -23,7 +25,6 @@ import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry
 import io.github.rosemoe.sora.widget.CodeEditor
-import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 
 /** Creates the single editor view reused by every tab, which keeps memory usage flat. */
 @Composable
@@ -38,6 +39,7 @@ private fun newEditor(context: Context) = CodeEditor(context).apply {
     val mono = Typeface.createFromAsset(context.assets, "fonts/JetBrainsMono-Regular.ttf")
     typefaceText = mono
     typefaceLineNumber = mono
+    applyLumenMetrics()
 }
 
 @Composable
@@ -51,7 +53,7 @@ fun CodeEditorView(
 ) {
     val context = LocalContext.current
     var grammarsReady by remember { mutableStateOf(false) }
-    val background = MaterialTheme.colorScheme.surface.toArgb()
+    val colors = MaterialTheme.colorScheme
 
     LaunchedEffect(Unit) {
         runCatching { TextMate.load(context) }
@@ -81,13 +83,13 @@ fun CodeEditorView(
         }
     }
 
-    LaunchedEffect(editor, document, document.language, grammarsReady, darkTheme, background) {
+    LaunchedEffect(editor, document, document.language, grammarsReady, darkTheme, colors) {
         if (!grammarsReady) return@LaunchedEffect
         ThemeRegistry.getInstance().setTheme(if (darkTheme) TextMate.DARK else TextMate.LIGHT)
-        editor.colorScheme = TextMateColorScheme.create(ThemeRegistry.getInstance()).apply {
-            setColor(EditorColorScheme.WHOLE_BACKGROUND, background)
-            setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, background)
-        }
+        val scheme = TextMateColorScheme.create(ThemeRegistry.getInstance())
+        editor.colorScheme = scheme
+        // Painted after attaching, which may reload the theme colors.
+        scheme.applyMaterial(colors)
         val scope = document.language.scope
         editor.setEditorLanguage(
             if (scope == null) {
@@ -99,25 +101,36 @@ fun CodeEditorView(
         )
     }
 
+    // Applied only when settings change, so pinch zoom is not reset by unrelated recompositions.
+    LaunchedEffect(editor, settings) {
+        with(editor) {
+            setTextSize(settings.fontSize)
+            tabWidth = settings.tabWidth
+            setWordwrap(settings.wordWrap)
+            isLineNumberEnabled = settings.lineNumbers
+            props.stickyScroll = settings.stickyScroll
+            props.skipClosingPairs = settings.skipClosingPairs
+            props.deleteEmptyPairs = settings.deleteEmptyPairs
+            props.deleteMultiSpaces = if (settings.blockIndentDelete) -1 else 1
+            props.deleteEmptyLineFast = settings.deleteBlankLines
+            props.showMinimap = settings.minimap
+            invalidate()
+        }
+    }
+
+    // A short fade hides the swap of text models when changing tabs.
+    val fade = remember { Animatable(1f) }
+    LaunchedEffect(document) {
+        fade.snapTo(0f)
+        fade.animateTo(1f, tween(220))
+    }
+
     AndroidView(
         factory = {
             // The view outlives this node (tabs closed, layout switched), so detach it first.
             (editor.parent as? ViewGroup)?.removeView(editor)
             editor
         },
-        modifier = modifier,
-        update = {
-            it.setTextSize(settings.fontSize)
-            it.tabWidth = settings.tabWidth
-            it.setWordwrap(settings.wordWrap)
-            it.isLineNumberEnabled = settings.lineNumbers
-            it.props.stickyScroll = settings.stickyScroll
-            it.props.skipClosingPairs = settings.skipClosingPairs
-            it.props.deleteEmptyPairs = settings.deleteEmptyPairs
-            it.props.deleteMultiSpaces = if (settings.blockIndentDelete) -1 else 1
-            it.props.deleteEmptyLineFast = settings.deleteBlankLines
-            it.props.showMinimap = settings.minimap
-            it.invalidate()
-        },
+        modifier = modifier.graphicsLayer { alpha = fade.value },
     )
 }

@@ -43,7 +43,7 @@ public final class DefaultCompletionItemAdapter extends EditorCompletionAdapter 
     @Override
     public int getItemHeight() {
         // 45 dp
-        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 45, getContext().getResources().getDisplayMetrics());
+        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 48, getContext().getResources().getDisplayMetrics());
     }
 
     @Override
@@ -80,9 +80,13 @@ public final class DefaultCompletionItemAdapter extends EditorCompletionAdapter 
 
         view.setTag(pos);
         if (isCurrentCursorPosition) {
-            view.setBackgroundColor(getThemeColor(EditorColorScheme.COMPLETION_WND_ITEM_CURRENT));
+            // Lumen: rounded selection
+            var highlight = new android.graphics.drawable.GradientDrawable();
+            highlight.setCornerRadius(14 * getContext().getResources().getDisplayMetrics().density);
+            highlight.setColor(getThemeColor(EditorColorScheme.COMPLETION_WND_ITEM_CURRENT));
+            view.setBackground(highlight);
         } else {
-            view.setBackgroundColor(0);
+            view.setBackground(null);
         }
         ImageView iv = view.findViewById(R.id.result_item_image);
         iv.setImageDrawable(item.icon);

@@ -119,13 +119,17 @@ public class DefaultCompletionLayout implements CompletionLayout {
         progressBarLayoutParams.rightMargin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 4, context.getResources().getDisplayMetrics());
 
         GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8, context.getResources().getDisplayMetrics()));
+        gd.setCornerRadius(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20, context.getResources().getDisplayMetrics()));
 
         rootLayout.setBackground(gd);
 
         setRootViewOutlineProvider(rootView);
 
         listView.setDividerHeight(0);
+        // Lumen: breathing room around the rounded selection
+        int inset = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6, context.getResources().getDisplayMetrics());
+        listView.setPadding(inset, inset, inset, inset);
+        listView.setClipToPadding(false);
         setLoading(true);
 
         listView.setOnItemClickListener((parent, view, position, id) -> {
@@ -144,7 +148,7 @@ public class DefaultCompletionLayout implements CompletionLayout {
     @Override
     public void onApplyColorScheme(@NonNull EditorColorScheme colorScheme) {
         GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8, editorAutoCompletion.getContext().getResources().getDisplayMetrics()));
+        gd.setCornerRadius(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20, editorAutoCompletion.getContext().getResources().getDisplayMetrics()));
         gd.setStroke(
                 (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1, editorAutoCompletion.getContext().getResources().getDisplayMetrics()),
                 colorScheme.getColor(EditorColorScheme.COMPLETION_WND_CORNER)
@@ -190,7 +194,7 @@ public class DefaultCompletionLayout implements CompletionLayout {
         rootView.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8, view.getContext().getResources().getDisplayMetrics()));
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20, view.getContext().getResources().getDisplayMetrics()));
             }
         });
         rootView.setClipToOutline(true);

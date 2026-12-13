@@ -13,14 +13,25 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.lumen.core.designsystem.GroupedItem
+import dev.lumen.core.designsystem.LumenIcons
+import dev.lumen.core.designsystem.ShapedIcon
 
 fun hasStorageAccess(context: Context): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -33,16 +44,33 @@ fun hasStorageAccess(context: Context): Boolean =
 fun PermissionScreen(onResult: () -> Unit) {
     val context = LocalContext.current
     val legacy = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onResult() }
-    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(16.dp, androidx.compose.ui.Alignment.CenterVertically)) {
-        Text("Access to your projects", style = MaterialTheme.typography.headlineMedium)
-        Text("Lumen edits source files directly on your device. Nothing is uploaded anywhere.")
-        Button(onClick = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val uri = Uri.parse("package:${context.packageName}")
-                context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri))
-            } else {
-                legacy.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+    fun request() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val uri = Uri.parse("package:${context.packageName}")
+            context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri))
+        } else {
+            legacy.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ShapedIcon(LumenIcons.Code)
+            Text("Welcome to Lumen", style = MaterialTheme.typography.headlineMediumEmphasized, textAlign = TextAlign.Center)
+            Text("Lumen needs access to your files to open projects.", textAlign = TextAlign.Center)
+            Column {
+                GroupedItem(0, 2, "Your files stay here", subtitle = "Nothing is uploaded anywhere",
+                    leading = { Icon(LumenIcons.Lock, null) })
+                GroupedItem(1, 2, "Real project paths", subtitle = "Required for future build tools",
+                    leading = { Icon(LumenIcons.Storage, null) })
             }
-        }) { Text("Grant access") }
+        }
+        Button(onClick = ::request, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Text("Grant access")
+        }
     }
 }

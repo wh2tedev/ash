@@ -1,5 +1,6 @@
 package dev.lumen.feature.editor
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,8 +51,13 @@ import io.github.rosemoe.sora.widget.SelectionMovement
 @Composable
 fun EditorTabs(viewModel: EditorViewModel, onClose: (OpenDocument) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val list = rememberLazyListState()
+    val activeIndex = viewModel.documents.indexOf(viewModel.active)
+    LaunchedEffect(activeIndex) { if (activeIndex >= 0) list.animateScrollToItem(activeIndex) }
+
     LazyRow(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        state = list,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items(viewModel.documents, key = { System.identityHashCode(it) }) { document ->
@@ -57,6 +65,8 @@ fun EditorTabs(viewModel: EditorViewModel, onClose: (OpenDocument) -> Unit) {
             val corner by animateDpAsState(if (selected) 20.dp else 10.dp, label = "tabShape")
             Row(
                 Modifier
+                    .animateItem()
+                    .animateContentSize()
                     .clip(RoundedCornerShape(corner))
                     .background(if (selected) colors.secondaryContainer else colors.surfaceContainerHigh)
                     .clickable { viewModel.active = document }

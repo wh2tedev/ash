@@ -1,6 +1,15 @@
 package dev.lumen.ide.workbench
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.lumen.core.designsystem.LumenIcons
@@ -63,9 +73,11 @@ internal fun EditorPane(
     var closing by remember { mutableStateOf<OpenDocument?>(null) }
     val document = editors.active
     val typing = WindowInsets.isImeVisible
-    editors.editorTick // recompose so status and undo availability stay current
-    val canUndo = document != null && editor.canUndo()
-    val canRedo = document != null && editor.canRedo()
+    val saveScale by animateFloatAsState(
+        if (document?.isDirty == true) 1f else 0.9f,
+        MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "save",
+    )
 
     fun close(target: OpenDocument) {
         if (target.isDirty) closing = target else editors.close(target)
@@ -84,15 +96,12 @@ internal fun EditorPane(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        document?.let { documentStatus(editor, it) } ?: "Lumen",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
+                    Status(editors, editor, document)
                 }
                 ToolButton(LumenIcons.Search, "Search files and commands") { palette = true }
-                TonalToolButton(LumenIcons.Save, "Save", document?.isDirty == true) { document?.let { editors.save(it) } }
+                Box(Modifier.scale(saveScale)) {
+                    TonalToolButton(LumenIcons.Save, "Save", document?.isDirty == true) { document?.let { editors.save(it) } }
+                }
                 Box {
                     ToolButton(LumenIcons.More, "More") { menu = true }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large) {
@@ -126,19 +135,33 @@ internal fun EditorPane(
                     }
                 } else {
                     Column(Modifier.padding(top = 8.dp)) {
-                        if (finding) FindBar(editor) { finding = false }
+                        AnimatedVisibility(
+                            finding,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut(),
+                        ) { FindBar(editor) { finding = false } }
                         CodeEditorView(editors, editor, document, settings, darkTheme, Modifier.weight(1f).fillMaxWidth())
-                        if (typing) {
-                            SymbolBar(editor, canUndo, canRedo)
-                        } else {
-                            HorizontalFloatingToolbar(
-                                expanded = true,
-                                modifier = Modifier.align(Alignment.CenterHorizontally).padding(8.dp),
-                            ) {
-                                ToolButton(LumenIcons.Undo, "Undo", canUndo) { editor.undo() }
-                                ToolButton(LumenIcons.Redo, "Redo", canRedo) { editor.redo() }
-                                ToolButton(LumenIcons.Search, "Find and replace") { finding = !finding }
-                                ToolButton(LumenIcons.Command, "Commands") { palette = true }
+                        AnimatedContent(
+                            typing,
+                            Modifier.fillMaxWidth(),
+                            transitionSpec = {
+                                (slideInVertically { it / 2 } + fadeIn()) togetherWith fadeOut()
+                            },
+                            label = "accessory",
+                        ) { keyboardOpen ->
+                            if (keyboardOpen) {
+                                History(editors, editor) { canUndo, canRedo -> SymbolBar(editor, canUndo, canRedo) }
+                            } else {
+                                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    HorizontalFloatingToolbar(expanded = true, modifier = Modifier.padding(8.dp)) {
+                                        History(editors, editor) { canUndo, canRedo ->
+                                            ToolButton(LumenIcons.Undo, "Undo", canUndo) { editor.undo() }
+                                            ToolButton(LumenIcons.Redo, "Redo", canRedo) { editor.redo() }
+                                        }
+                                        ToolButton(LumenIcons.Replace, "Find and replace") { finding = !finding }
+                                        ToolButton(LumenIcons.Command, "Commands") { palette = true }
+                                    }
+                                }
                             }
                         }
                     }
@@ -165,6 +188,24 @@ internal fun EditorPane(
             editors.close(target)
         }
     }
+}
+
+// These two read editorTick on their own, so typing does not recompose the whole pane.
+@Composable
+private fun Status(editors: EditorViewModel, editor: CodeEditor, document: OpenDocument?) {
+    editors.editorTick
+    Text(
+        document?.let { documentStatus(editor, it) } ?: "Lumen",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+    )
+}
+
+@Composable
+private fun History(editors: EditorViewModel, editor: CodeEditor, content: @Composable (Boolean, Boolean) -> Unit) {
+    editors.editorTick
+    content(editor.canUndo(), editor.canRedo())
 }
 
 @Composable

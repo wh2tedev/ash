@@ -100,6 +100,7 @@ fun HomeScreen(recent: List<File>, onOpen: (File) -> Unit, onBrowse: () -> Unit,
                 }
                 itemsIndexed(recent, key = { _, file -> file.path }) { index, project ->
                     GroupedItem(
+                        modifier = Modifier.animateItem(),
                         index = index,
                         count = recent.size,
                         title = project.name,

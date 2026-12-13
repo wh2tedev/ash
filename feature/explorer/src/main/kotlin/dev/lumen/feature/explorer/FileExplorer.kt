@@ -1,5 +1,6 @@
 package dev.lumen.feature.explorer
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
@@ -86,8 +88,8 @@ fun FileExplorer(
             ToolButton(LumenIcons.Close, "Close project", onClick = onCloseProject)
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TonalToolButton(LumenIcons.File, "New file") { prompt = Prompt.NewFile(workspace.root) }
-            TonalToolButton(LumenIcons.Folder, "New folder") { prompt = Prompt.NewFolder(workspace.root) }
+            TonalToolButton(LumenIcons.NewFile, "New file") { prompt = Prompt.NewFile(workspace.root) }
+            TonalToolButton(LumenIcons.NewFolder, "New folder") { prompt = Prompt.NewFolder(workspace.root) }
             TonalToolButton(LumenIcons.Refresh, "Refresh", onClick = viewModel::refresh)
             TonalToolButton(LumenIcons.Collapse, "Collapse all", onClick = viewModel::collapseAll)
             TonalToolButton(LumenIcons.Eye, "Show or hide dotfiles", onClick = viewModel::toggleHidden)
@@ -96,6 +98,7 @@ fun FileExplorer(
             LazyColumn(Modifier.fillMaxSize()) {
                 items(viewModel.rows, key = { it.file.path }) { row ->
                     TreeItem(
+                        modifier = Modifier.animateItem(),
                         row = row,
                         selected = row.file == activeFile,
                         onClick = { if (row.isDirectory) viewModel.toggle(row) else onOpenFile(row.file) },
@@ -150,12 +153,14 @@ fun FileExplorer(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TreeItem(row: TreeRow, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun TreeItem(modifier: Modifier, row: TreeRow, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val guide = colors.outlineVariant
 
+    val turn by animateFloatAsState(if (row.isExpanded) 90f else 0f, label = "chevron")
+
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(if (selected) 22.dp else 10.dp))
             .background(if (selected) colors.secondaryContainer else Color.Transparent)
@@ -172,8 +177,7 @@ private fun TreeItem(row: TreeRow, selected: Boolean, onClick: () -> Unit, onLon
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (row.isDirectory) {
-            val chevron = if (row.isExpanded) LumenIcons.ChevronDown else LumenIcons.ChevronRight
-            Icon(chevron, null, Modifier.size(16.dp), colors.onSurfaceVariant)
+            Icon(LumenIcons.ChevronRight, null, Modifier.size(16.dp).rotate(turn), colors.onSurfaceVariant)
             Spacer(Modifier.width(6.dp))
             Icon(LumenIcons.Folder, null, Modifier.size(20.dp), colors.primary)
         } else {

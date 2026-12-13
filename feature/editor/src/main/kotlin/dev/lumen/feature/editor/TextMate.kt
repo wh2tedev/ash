@@ -14,8 +14,8 @@ import org.eclipse.tm4e.core.registry.IThemeSource
 
 /** One-time loading of grammars and themes, off the main thread. */
 internal object TextMate {
-    const val DARK = "darcula"
-    const val LIGHT = "quietlight"
+    const val DARK = "lumen-dark"
+    const val LIGHT = "lumen-light"
 
     private val mutex = Mutex()
     private var loaded = false
