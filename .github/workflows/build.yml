@@ -18,6 +18,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
       - name: Check version
@@ -35,14 +37,17 @@ jobs:
         working-directory: editor-web
         run: npm install --package-lock-only --ignore-scripts && npm ci && npm test && npm run build
       - name: Commit generated npm lockfile on pushed branches
-        if: github.event_name == 'push' && github.ref_type == 'branch'
+        if: >-
+          (github.event_name == 'push' && github.ref_type == 'branch') ||
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         run: |
           if ! git ls-files --error-unmatch editor-web/package-lock.json >/dev/null 2>&1; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add editor-web/package-lock.json
             git commit -m "build: add editor-web npm lockfile"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            target_ref="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+            git push origin "HEAD:${target_ref}"
           fi
       - uses: gradle/actions/setup-gradle@v5
       - name: Test and build debug APK
@@ -51,6 +56,11 @@ jobs:
         with:
           name: lumen-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: editor-web-lockfile
+          path: editor-web/package-lock.json
           if-no-files-found: error
 
   release:
