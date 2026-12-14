@@ -10,3 +10,4 @@
 -dontwarn org.snakeyaml.**
 -dontwarn com.google.gson.**
 -keep class com.google.gson.** { *; }
+-dontwarn kotlin.Cloneable$DefaultImpls
