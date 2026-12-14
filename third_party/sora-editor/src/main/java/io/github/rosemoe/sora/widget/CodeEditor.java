@@ -269,6 +269,9 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
     protected SymbolPairMatch languageSymbolPairs;
     // Lumen: closers inserted by auto completion, for skipClosingPairs
     private final ClosingPairTracker closingPairs = new ClosingPairTracker();
+    // Lumen: optional hook for tag closing, smart dedent and the like
+    @Nullable
+    public TypingAssistant typingAssistant;
     protected EditorTextActionWindow textActionWindow;
     protected EditorDiagnosticTooltipWindow diagnosticTooltip;
     protected EditorContextMenuCreator contextMenuCreator;
@@ -2103,6 +2106,9 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
     public void commitText(@NonNull CharSequence text, boolean applyAutoIndent, boolean applySymbolCompletion) {
         // Lumen: step over an auto inserted closer instead of duplicating it
         if (applySymbolCompletion && skipClosingPair(text)) {
+            return;
+        }
+        if (applySymbolCompletion && typingAssistant != null && typingAssistant.onType(this, text)) {
             return;
         }
         // replace text

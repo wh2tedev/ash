@@ -62,7 +62,7 @@ fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSetting
             )
 
             Header("Editor")
-            Card(0, 7) {
+            Card(0, 9) {
                 Text("Font size · ${editor.fontSize.roundToInt()} sp")
                 Slider(
                     value = editor.fontSize,
@@ -70,7 +70,7 @@ fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSetting
                     valueRange = 10f..24f,
                 )
             }
-            Card(1, 7) {
+            Card(1, 9) {
                 Text("Tab width")
                 ChoiceGroup(listOf(2, 4, 8), editor.tabWidth, { "$it" }) {
                     onChange(settings.copy(editor = editor.copy(tabWidth = it)))
@@ -83,6 +83,8 @@ fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSetting
                     Option("Sticky scroll", "Pin the enclosing scopes", editor.stickyScroll) { onChange(settings.copy(editor = editor.copy(stickyScroll = it))) },
                     Option("Minimap", "Overview of the file on the right", editor.minimap) { onChange(settings.copy(editor = editor.copy(minimap = it))) },
                     Option("Auto save", "Save when leaving the app", editor.autoSave) { onChange(settings.copy(editor = editor.copy(autoSave = it))) },
+                    Option("Restore session", "Reopen the last project and tabs", editor.restoreSession) { onChange(settings.copy(editor = editor.copy(restoreSession = it))) },
+                    Option("Line action keys", "Comment and move lines from the keyboard bar", editor.lineActionKeys) { onChange(settings.copy(editor = editor.copy(lineActionKeys = it))) },
                 ),
                 offset = 2,
             )
@@ -90,6 +92,12 @@ fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSetting
             Header("Typing")
             Switches(
                 listOf(
+                    Option("Auto close tags", "Complete HTML, XML and JSX tags", editor.autoCloseTags) {
+                        onChange(settings.copy(editor = editor.copy(autoCloseTags = it)))
+                    },
+                    Option("Smart dedent", "Align } ) ] with their opening line", editor.smartDedent) {
+                        onChange(settings.copy(editor = editor.copy(smartDedent = it)))
+                    },
                     Option("Skip closing pairs", "Type over an auto inserted ) ] } \" '", editor.skipClosingPairs) {
                         onChange(settings.copy(editor = editor.copy(skipClosingPairs = it)))
                     },

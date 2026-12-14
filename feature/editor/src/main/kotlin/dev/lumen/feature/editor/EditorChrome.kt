@@ -93,7 +93,7 @@ private val SYMBOLS = listOf("{", "}", "(", ")", "=", ".", ",", "\"", ":", "[", 
 
 /** Keyboard accessory: history pinned at the start, then keys that are slow to reach on phones. */
 @Composable
-fun SymbolBar(editor: CodeEditor, canUndo: Boolean, canRedo: Boolean) {
+fun SymbolBar(editor: CodeEditor, canUndo: Boolean, canRedo: Boolean, lineActions: CodeLanguage?) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -102,6 +102,11 @@ fun SymbolBar(editor: CodeEditor, canUndo: Boolean, canRedo: Boolean) {
         ToolButton(LumenIcons.Redo, "Redo", canRedo) { editor.redo() }
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Key("Tab") { editor.indentOrCommitTab() }
+            if (lineActions != null) {
+                Key("//") { LineActions.toggleComment(editor, lineActions) }
+                Key("Line ↑") { LineActions.move(editor, -1) }
+                Key("Line ↓") { LineActions.move(editor, 1) }
+            }
             Key("←") { editor.moveSelection(SelectionMovement.LEFT) }
             Key("→") { editor.moveSelection(SelectionMovement.RIGHT) }
             Key("↑") { editor.moveSelection(SelectionMovement.UP) }

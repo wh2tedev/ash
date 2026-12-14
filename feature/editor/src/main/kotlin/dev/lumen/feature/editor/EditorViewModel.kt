@@ -43,6 +43,31 @@ class EditorViewModel : ViewModel() {
 
     private val saveLock = Mutex()
 
+    /** True while a previous session is loading, so it is not overwritten half way. */
+    var restoring = false
+        private set
+
+    /** Open tabs with their cursor positions, as (file, line, column). */
+    fun positions(): List<Triple<File, Int, Int>> = documents.map { Triple(it.file, it.line, it.column) }
+
+    fun restore(positions: List<Triple<File, Int, Int>>, activeFile: File?) {
+        if (positions.isEmpty()) return
+        restoring = true
+        viewModelScope.launch {
+            for ((file, line, column) in positions) {
+                // Files deleted or no longer readable since the last session are skipped.
+                val snapshot = runCatching { withContext(Dispatchers.IO) { TextFiles.read(file) } }.getOrNull()
+                if (snapshot == null || documents.any { it.file == file }) continue
+                val document = OpenDocument(file, Content(snapshot.text), snapshot.hasBom, snapshot.lastModified)
+                document.line = line
+                document.column = column
+                documents.add(document)
+            }
+            if (active == null) active = documents.firstOrNull { it.file == activeFile } ?: documents.firstOrNull()
+            restoring = false
+        }
+    }
+
     fun open(file: File) {
         documents.firstOrNull { it.file == file }?.let { active = it; return }
         viewModelScope.launch {

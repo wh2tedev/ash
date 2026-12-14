@@ -49,6 +49,7 @@ import dev.lumen.feature.editor.CodeEditorView
 import dev.lumen.feature.editor.EditorTabs
 import dev.lumen.feature.editor.EditorViewModel
 import dev.lumen.feature.editor.FindBar
+import dev.lumen.feature.editor.LineActions
 import dev.lumen.feature.editor.OpenDocument
 import dev.lumen.feature.editor.SymbolBar
 import dev.lumen.feature.editor.documentStatus
@@ -150,7 +151,7 @@ internal fun EditorPane(
                             label = "accessory",
                         ) { keyboardOpen ->
                             if (keyboardOpen) {
-                                History(editors, editor) { canUndo, canRedo -> SymbolBar(editor, canUndo, canRedo) }
+                                History(editors, editor) { canUndo, canRedo -> SymbolBar(editor, canUndo, canRedo, document.language.takeIf { settings.lineActionKeys }) }
                             } else {
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     HorizontalFloatingToolbar(expanded = true, modifier = Modifier.padding(8.dp)) {
@@ -175,6 +176,9 @@ internal fun EditorPane(
         val commands = buildList {
             if (document != null) {
                 add(PaletteCommand("Find and replace", LumenIcons.Search) { finding = true })
+                add(PaletteCommand("Toggle comment", LumenIcons.Code) { LineActions.toggleComment(editor, document.language) })
+                add(PaletteCommand("Move line up", LumenIcons.Up) { LineActions.move(editor, -1) })
+                add(PaletteCommand("Move line down", LumenIcons.Down) { LineActions.move(editor, 1) })
                 add(PaletteCommand("Close file", LumenIcons.Close) { close(document) })
             }
             add(PaletteCommand("Save all", LumenIcons.Save) { editors.saveAll() })

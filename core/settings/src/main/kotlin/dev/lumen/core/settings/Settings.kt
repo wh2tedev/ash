@@ -17,6 +17,10 @@ data class EditorSettings(
     val blockIndentDelete: Boolean = true,
     val deleteBlankLines: Boolean = true,
     val autoSave: Boolean = true,
+    val autoCloseTags: Boolean = true,
+    val smartDedent: Boolean = true,
+    val lineActionKeys: Boolean = true,
+    val restoreSession: Boolean = true,
 )
 
 data class AppSettings(
@@ -25,6 +29,11 @@ data class AppSettings(
     val editor: EditorSettings = EditorSettings(),
     val recentProjects: List<File> = emptyList(),
 )
+
+data class SessionFile(val path: String, val line: Int, val column: Int)
+
+/** What was open when the app was last left. */
+data class Session(val project: String, val files: List<SessionFile>, val active: String?)
 
 /** Persists [AppSettings] in SharedPreferences. */
 class SettingsRepository(context: Context) {
@@ -48,6 +57,10 @@ class SettingsRepository(context: Context) {
                 blockIndentDelete = store.getBoolean("blockIndentDelete", editor.blockIndentDelete),
                 deleteBlankLines = store.getBoolean("deleteBlankLines", editor.deleteBlankLines),
                 autoSave = store.getBoolean("autoSave", editor.autoSave),
+                autoCloseTags = store.getBoolean("autoCloseTags", editor.autoCloseTags),
+                smartDedent = store.getBoolean("smartDedent", editor.smartDedent),
+                lineActionKeys = store.getBoolean("lineActionKeys", editor.lineActionKeys),
+                restoreSession = store.getBoolean("restoreSession", editor.restoreSession),
             ),
             recentProjects = store.getString("recent", "").orEmpty()
                 .split('\n').filter { it.isNotEmpty() }.map(::File),
@@ -70,7 +83,29 @@ class SettingsRepository(context: Context) {
             .putBoolean("blockIndentDelete", editor.blockIndentDelete)
             .putBoolean("deleteBlankLines", editor.deleteBlankLines)
             .putBoolean("autoSave", editor.autoSave)
+            .putBoolean("autoCloseTags", editor.autoCloseTags)
+            .putBoolean("smartDedent", editor.smartDedent)
+            .putBoolean("lineActionKeys", editor.lineActionKeys)
+            .putBoolean("restoreSession", editor.restoreSession)
             .putString("recent", settings.recentProjects.joinToString("\n") { it.path })
+            .apply()
+    }
+
+    fun loadSession(): Session? {
+        val project = store.getString("session.project", null) ?: return null
+        val files = store.getString("session.files", "").orEmpty().split('\n').mapNotNull { row ->
+            val parts = row.split('\t', limit = 3)
+            if (parts.size < 3) return@mapNotNull null
+            SessionFile(parts[2], parts[0].toIntOrNull() ?: 0, parts[1].toIntOrNull() ?: 0)
+        }
+        return Session(project, files, store.getString("session.active", null))
+    }
+
+    fun saveSession(session: Session?) {
+        store.edit()
+            .putString("session.project", session?.project)
+            .putString("session.files", session?.files?.joinToString("\n") { "${it.line}\t${it.column}\t${it.path}" })
+            .putString("session.active", session?.active)
             .apply()
     }
 }

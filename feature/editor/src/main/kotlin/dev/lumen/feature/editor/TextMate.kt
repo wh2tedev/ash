@@ -12,26 +12,41 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.eclipse.tm4e.core.registry.IThemeSource
 
-/** One-time loading of grammars and themes, off the main thread. */
+/** Loads themes and grammars off the main thread. Downloaded grammars load on first use. */
 internal object TextMate {
     const val DARK = "lumen-dark"
     const val LIGHT = "lumen-light"
 
     private val mutex = Mutex()
-    private var loaded = false
+    private var ready = false
+    private val vendorScopes = HashMap<String, String?>()
 
-    suspend fun load(context: Context) = mutex.withLock {
-        if (loaded) return@withLock
+    /** Returns the grammar scope for [language], or null to show it as plain text. */
+    suspend fun prepare(context: Context, language: CodeLanguage): String? = mutex.withLock {
         withContext(Dispatchers.Default) {
-            val files = FileProviderRegistry.getInstance()
-            files.addFileProvider(AssetsFileResolver(context.applicationContext.assets))
-            for (name in listOf(DARK, LIGHT)) {
-                val path = "textmate/$name.json"
-                val source = IThemeSource.fromInputStream(files.tryGetInputStream(path), path, null)
-                ThemeRegistry.getInstance().loadTheme(ThemeModel(source, name).apply { isDark = name == DARK })
-            }
-            GrammarRegistry.getInstance().loadGrammars("textmate/languages.json")
+            loadBase(context)
+            language.requires.forEach(::loadVendor)
+            language.grammar?.let(::loadVendor) ?: language.scope
         }
-        loaded = true
+    }
+
+    private fun loadBase(context: Context) {
+        if (ready) return
+        val files = FileProviderRegistry.getInstance()
+        files.addFileProvider(AssetsFileResolver(context.applicationContext.assets))
+        for (name in listOf(DARK, LIGHT)) {
+            val path = "textmate/$name.json"
+            val source = IThemeSource.fromInputStream(files.tryGetInputStream(path), path, null)
+            ThemeRegistry.getInstance().loadTheme(ThemeModel(source, name).apply { isDark = name == DARK })
+        }
+        GrammarRegistry.getInstance().loadGrammars("textmate/languages.json")
+        ready = true
+    }
+
+    // A broken or missing grammar only affects its own language.
+    private fun loadVendor(name: String): String? = vendorScopes.getOrPut(name) {
+        runCatching {
+            GrammarRegistry.getInstance().loadGrammars("textmate/vendor/$name.registry.json").first().scopeName
+        }.getOrNull()
     }
 }

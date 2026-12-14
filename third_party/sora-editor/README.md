@@ -6,6 +6,7 @@ Keep this list up to date and mark changed code with a `Lumen:` comment so upstr
 | Change | Files |
 | ------ | ----- |
 | Expressive completion list, text action bar and magnifier | `widget/component/*`, `res/layout`, `res/drawable` |
+| `TypingAssistant` input hook | `TypingAssistant.java`, `CodeEditor.java` |
 | Delete empty pairs (`DirectAccessProps.deleteEmptyPairs`) | `CodeEditor.java`, `DirectAccessProps.java` |
 | `deleteMultiSpaces = -1` aligns to tab stops | `CodeEditor.java` |
 | Skip closing pairs (`DirectAccessProps.skipClosingPairs`) | `ClosingPairTracker.java`, `CodeEditor.java`, `EditorInputConnection.java`, `DirectAccessProps.java` |

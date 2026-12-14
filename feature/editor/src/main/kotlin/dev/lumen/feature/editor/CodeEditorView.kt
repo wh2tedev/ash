@@ -9,10 +9,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -52,14 +50,7 @@ fun CodeEditorView(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var grammarsReady by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-
-    LaunchedEffect(Unit) {
-        runCatching { TextMate.load(context) }
-            .onSuccess { grammarsReady = true }
-            .onFailure { viewModel.message = "Syntax highlighting unavailable: ${it.message}" }
-    }
 
     DisposableEffect(editor, document) {
         editor.setText(document.content, true, null)
@@ -83,23 +74,30 @@ fun CodeEditorView(
         }
     }
 
-    LaunchedEffect(editor, document, document.language, grammarsReady, darkTheme, colors) {
-        if (!grammarsReady) return@LaunchedEffect
+    LaunchedEffect(editor, document, document.language, darkTheme, colors) {
+        val language = document.language
+        val scope = runCatching { TextMate.prepare(context, language) }
+            .onFailure { viewModel.message = "Syntax highlighting unavailable: ${it.message}" }
+            .getOrNull()
         ThemeRegistry.getInstance().setTheme(if (darkTheme) TextMate.DARK else TextMate.LIGHT)
-        val scheme = TextMateColorScheme.create(ThemeRegistry.getInstance())
-        editor.colorScheme = scheme
-        // Painted after attaching, which may reload the theme colors.
-        scheme.applyMaterial(colors)
-        val scope = document.language.scope
+        runCatching {
+            val scheme = TextMateColorScheme.create(ThemeRegistry.getInstance())
+            editor.colorScheme = scheme
+            // Painted after attaching, which may reload the theme colors.
+            scheme.applyMaterial(colors)
+        }
+        val textMate = scope?.let { runCatching { TextMateLanguage.create(it, true) }.getOrNull() }
         editor.setEditorLanguage(
-            if (scope == null) {
-                EmptyLanguage()
-            } else {
-                val textMate = TextMateLanguage.create(scope, true)
-                if (document.language == CodeLanguage.KOTLIN) KotlinSnippetLanguage(textMate) else textMate
+            when {
+                textMate == null -> EmptyLanguage()
+                language.id == "kotlin" -> KotlinSnippetLanguage(textMate)
+                else -> textMate
             },
         )
     }
+
+    // Tag closing and smart dedent run inside the editor as the user types.
+    SideEffect { editor.typingAssistant = LumenTypingAssistant(document.language, settings) }
 
     // Applied only when settings change, so pinch zoom is not reset by unrelated recompositions.
     LaunchedEffect(editor, settings) {

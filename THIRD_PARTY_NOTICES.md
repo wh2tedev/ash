@@ -6,6 +6,7 @@
 | TextMate grammars and language configurations, copied from the Sora Editor sample app | Their upstream licenses; see files beside `textmate/lua` |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), (C) The JetBrains Mono Project Authors | SIL OFL 1.1 (https://openfontlicense.org) |
 | [Material Symbols](https://github.com/google/material-design-icons) via [Symbols](https://github.com/HLCaptain/symbols) 2.2.0 | Apache-2.0 |
+| [tm-grammars](https://github.com/shikijs/textmate-grammars-themes) 1.32.17, downloaded at build time | Per grammar, see `textmate/vendor/NOTICE` in the APK |
 | AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines | Apache-2.0 |
 
 Before a public release, verify and record the upstream source and license of each grammar and theme.

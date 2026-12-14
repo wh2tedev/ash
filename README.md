@@ -27,6 +27,7 @@ storage of other apps, so projects kept in Termux's home (`~/...`) must be moved
 ## Build
 
 ```sh
+bash scripts/fetch-grammars.sh   # downloads the extra grammars
 ./gradlew :app:assembleDebug   # JDK 17+ and Android SDK 37.1
 ```
 

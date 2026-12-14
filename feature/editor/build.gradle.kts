@@ -13,4 +13,5 @@ dependencies {
     }
     api(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.coroutines)
+    testImplementation(libs.junit)
 }

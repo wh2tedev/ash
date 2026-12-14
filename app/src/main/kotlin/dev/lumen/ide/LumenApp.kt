@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.lumen.core.settings.Session
+import dev.lumen.core.settings.SessionFile
 import dev.lumen.feature.editor.EditorViewModel
 import dev.lumen.feature.explorer.ExplorerViewModel
 import dev.lumen.feature.home.FolderPicker
@@ -49,7 +52,30 @@ fun LumenApp(model: SettingsViewModel, darkTheme: Boolean) {
         model.remember(root)
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (model.settings.editor.autoSave) editors.saveAll() }
+    LaunchedEffect(Unit) {
+        val session = model.takeSession() ?: return@LaunchedEffect
+        val root = File(session.project)
+        if (!root.isDirectory) return@LaunchedEffect
+        explorer.open(root)
+        editors.restore(
+            session.files.map { Triple(File(it.path), it.line, it.column) },
+            session.active?.let(::File),
+        )
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (model.settings.editor.autoSave) editors.saveAll()
+        if (!editors.restoring) {
+            val session = explorer.workspace?.let { workspace ->
+                Session(
+                    workspace.root.path,
+                    editors.positions().map { (file, line, column) -> SessionFile(file.path, line, column) },
+                    editors.active?.file?.path,
+                )
+            }
+            model.saveSession(session)
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { explorer.refresh() }
 
     val destination = when {

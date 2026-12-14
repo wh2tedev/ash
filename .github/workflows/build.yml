@@ -27,8 +27,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+      - name: Fetch grammars
+        run: bash scripts/fetch-grammars.sh
       - name: Test and build debug APK
-        run: bash gradlew :core:workspace:testDebugUnitTest :sora-editor:testDebugUnitTest :app:assembleDebug --stacktrace
+        run: bash gradlew :core:workspace:testDebugUnitTest :sora-editor:testDebugUnitTest :feature:editor:testDebugUnitTest :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v6
         with:
           name: lumen-debug-apk
@@ -49,6 +51,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+      - name: Fetch grammars
+        run: bash scripts/fetch-grammars.sh
       - name: Decode signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

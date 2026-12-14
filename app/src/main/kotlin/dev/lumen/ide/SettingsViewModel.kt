@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import dev.lumen.core.settings.AppSettings
+import dev.lumen.core.settings.Session
 import dev.lumen.core.settings.SettingsRepository
 import dev.lumen.core.settings.ThemeMode
 import java.io.File
@@ -38,6 +39,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
         getApplication<Application>().getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
     }
+
+    private var sessionTaken = false
+
+    /** The saved session, returned only once per process. */
+    fun takeSession(): Session? {
+        if (sessionTaken) return null
+        sessionTaken = true
+        return if (settings.editor.restoreSession) repository.loadSession() else null
+    }
+
+    fun saveSession(session: Session?) = repository.saveSession(session)
 
     fun remember(project: File) {
         update(settings.copy(recentProjects = (listOf(project) + settings.recentProjects.filter { it != project }).take(8)))

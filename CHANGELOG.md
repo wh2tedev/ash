@@ -4,6 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
+### Added
+- Highlighting for over 40 languages, loaded on demand (grammars from tm-grammars).
+- Smart tag closing for HTML, XML, JSX/TSX, PHP, Vue and Svelte.
+- Optional: smart dedent, comment toggling, line moving and session restore.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added

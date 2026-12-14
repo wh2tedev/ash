@@ -7,3 +7,6 @@
 -dontwarn org.eclipse.**
 -dontwarn org.joni.**
 -dontwarn org.jcodings.**
+-dontwarn org.snakeyaml.**
+-dontwarn com.google.gson.**
+-keep class com.google.gson.** { *; }
