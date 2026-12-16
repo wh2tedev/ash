@@ -22,7 +22,7 @@ class OpenDocument(file: File, val content: Content, val hasBom: Boolean, intern
         internal set
     var isDirty by mutableStateOf(false)
         internal set
-    internal var revision = 0
+    internal var revision by mutableIntStateOf(0)
     internal var line = 0
     internal var column = 0
 
@@ -40,6 +40,10 @@ class EditorViewModel : ViewModel() {
     /** Bumped on cursor or text changes so toolbars and the status bar recompose. */
     var editorTick by mutableIntStateOf(0)
         internal set
+
+    /** Bumped after every successful save, so the Git panel and change markers refresh. */
+    var saveTick by mutableIntStateOf(0)
+        private set
 
     private val saveLock = Mutex()
 
@@ -104,6 +108,7 @@ class EditorViewModel : ViewModel() {
                         if (!silent) conflict = document
                     } else {
                         document.diskTime = time
+                        saveTick++
                         if (document.revision == revision) document.isDirty = false
                         onSaved()
                     }

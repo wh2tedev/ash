@@ -3,6 +3,8 @@ package dev.lumen.core.designsystem
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.hlcaptain.symbols.material.Icons
 import io.github.hlcaptain.symbols.material.rounded.vectors.Add
+import io.github.hlcaptain.symbols.material.rounded.vectors.AccountTree
+import io.github.hlcaptain.symbols.material.rounded.vectors.Remove
 import io.github.hlcaptain.symbols.material.rounded.vectors.ArrowBack
 import io.github.hlcaptain.symbols.material.rounded.vectors.ArrowDownward
 import io.github.hlcaptain.symbols.material.rounded.vectors.ArrowUpward
@@ -64,5 +66,7 @@ object LumenIcons {
     val Storage: ImageVector get() = Icons.Rounded.HardDrive
     val Lock: ImageVector get() = Icons.Rounded.Lock
     val Code: ImageVector get() = Icons.Rounded.Code
+    val Branch: ImageVector get() = Icons.Rounded.AccountTree
+    val Remove: ImageVector get() = Icons.Rounded.Remove
     val Palette: ImageVector get() = Icons.Rounded.Palette
 }

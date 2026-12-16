@@ -30,7 +30,7 @@ jobs:
       - name: Fetch grammars
         run: bash scripts/fetch-grammars.sh
       - name: Test and build debug APK
-        run: bash gradlew :core:workspace:testDebugUnitTest :sora-editor:testDebugUnitTest :feature:editor:testDebugUnitTest :app:assembleDebug --stacktrace
+        run: bash gradlew :core:workspace:testDebugUnitTest :core:git:testDebugUnitTest :sora-editor:testDebugUnitTest :feature:editor:testDebugUnitTest :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v6
         with:
           name: lumen-debug-apk

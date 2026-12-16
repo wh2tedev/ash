@@ -17,8 +17,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "lumen"
 include(":app")
-include(":core:designsystem", ":core:settings", ":core:workspace")
-include(":feature:editor", ":feature:explorer", ":feature:home", ":feature:settings")
+include(":core:designsystem", ":core:git", ":core:settings", ":core:workspace")
+include(":feature:editor", ":feature:explorer", ":feature:home", ":feature:scm", ":feature:settings")
 
 // Vendored and modified Sora Editor core.
 include(":sora-editor")

@@ -11,6 +11,8 @@ dependencies {
     implementation(project(":feature:editor"))
     implementation(project(":feature:explorer"))
     implementation(project(":feature:home"))
+    implementation(project(":feature:scm"))
+    implementation(project(":core:git"))
     implementation(project(":feature:settings"))
     implementation(project(":core:settings"))
     implementation(libs.androidx.core.ktx)

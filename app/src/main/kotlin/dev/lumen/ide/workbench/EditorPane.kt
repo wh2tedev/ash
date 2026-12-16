@@ -55,6 +55,7 @@ import dev.lumen.feature.editor.SymbolBar
 import dev.lumen.feature.editor.documentStatus
 import dev.lumen.feature.explorer.ExplorerViewModel
 import io.github.rosemoe.sora.widget.CodeEditor
+import java.io.File
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -66,6 +67,8 @@ internal fun EditorPane(
     darkTheme: Boolean,
     onToggleExplorer: (() -> Unit)?,
     onSettings: () -> Unit,
+    gutterBase: suspend (File) -> String?,
+    gutterKey: Int,
     modifier: Modifier,
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -141,7 +144,7 @@ internal fun EditorPane(
                             enter = expandVertically() + fadeIn(),
                             exit = shrinkVertically() + fadeOut(),
                         ) { FindBar(editor) { finding = false } }
-                        CodeEditorView(editors, editor, document, settings, darkTheme, Modifier.weight(1f).fillMaxWidth())
+                        CodeEditorView(editors, editor, document, settings, darkTheme, gutterBase, gutterKey, Modifier.weight(1f).fillMaxWidth())
                         AnimatedContent(
                             typing,
                             Modifier.fillMaxWidth(),

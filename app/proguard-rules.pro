@@ -11,3 +11,12 @@
 -dontwarn com.google.gson.**
 -keep class com.google.gson.** { *; }
 -dontwarn kotlin.Cloneable$DefaultImpls
+# JGit reads its messages and config reflectively.
+-keep class org.eclipse.jgit.** { *; }
+-dontwarn org.eclipse.jgit.**
+-dontwarn org.slf4j.**
+-dontwarn javax.management.**
+-dontwarn java.lang.management.**
+-dontwarn org.ietf.jgss.**
+-dontwarn org.apache.sshd.**
+-dontwarn com.googlecode.javaewah.**

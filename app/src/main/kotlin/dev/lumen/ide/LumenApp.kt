@@ -104,7 +104,11 @@ fun LumenApp(model: SettingsViewModel, darkTheme: Boolean) {
                 onBrowse = { picking = true },
                 onSettings = { showSettings = true },
             )
-            Destination.WORKBENCH -> Workbench(explorer, editors, model.settings.editor, darkTheme) { showSettings = true }
+            Destination.WORKBENCH -> Workbench(
+                explorer, editors, model.settings.editor, darkTheme,
+                git = model.settings.git,
+                onGitIdentity = { model.update(model.settings.copy(git = it)) },
+            ) { showSettings = true }
         }
     }
 
