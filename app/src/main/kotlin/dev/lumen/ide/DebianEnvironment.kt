@@ -55,26 +55,31 @@ class DebianEnvironment(context: Context) {
         root.mkdirs()
         exec("--link2symlink", "/system/bin/tar", "-xzf", archive.path, "-C", root.path)
         File(root, "etc/resolv.conf").apply { delete() }.writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
+        File(root, "etc/apt/apt.conf.d/99lumen").writeText("APT::Sandbox::User \"root\";\n")
         archive.delete()
         marker.writeText(digest)
     }
 
-    /** Runs a shell command inside Debian and returns its output. Blocking. */
-    fun run(command: String): String = exec(
-        "--link2symlink", "-0", "-r", root.path, "-b", "/dev", "-b", "/proc", "-w", "/root",
-        "/usr/bin/env", "-i", "HOME=/root", "PATH=/usr/sbin:/usr/bin:/sbin:/bin", "/bin/sh", "-c", command,
+    val proot get() = "$native/libproot.so"
+    val environment get() = mapOf(
+        "LD_LIBRARY_PATH" to native,
+        "PROOT_LOADER" to "$native/libproot_loader.so",
+        "PROOT_TMP_DIR" to tmp.apply { mkdirs() }.path,
     )
 
-    private fun exec(vararg args: String): String {
-        tmp.mkdirs()
-        val process = ProcessBuilder(listOf("$native/libproot.so") + args).redirectErrorStream(true).apply {
-            environment()["LD_LIBRARY_PATH"] = native
-            environment()["PROOT_LOADER"] = "$native/libproot_loader.so"
-            environment()["PROOT_TMP_DIR"] = tmp.path
-        }.start()
+    /** PRoot arguments for an interactive login shell, with shared storage at /sdcard. */
+    fun shellArguments() = arrayOf(
+        "--link2symlink", "--kill-on-exit", "-0", "-r", root.path,
+        "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/storage/emulated/0:/sdcard", "-w", "/root",
+        "/usr/bin/env", "-i", "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8",
+        "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "/bin/bash", "--login",
+    )
+
+    private fun exec(vararg args: String) {
+        val process = ProcessBuilder(listOf(proot) + args).redirectErrorStream(true)
+            .apply { environment().putAll(environment) }.start()
         val output = process.inputStream.bufferedReader().readText()
         check(process.waitFor() == 0) { output.takeLast(600) }
-        return output
     }
 
     private fun HttpURLConnection.text() = inputStream.bufferedReader().use { it.readText() }

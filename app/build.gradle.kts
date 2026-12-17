@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation("com.github.termux.termux-app:terminal-view:0.118.0")
     implementation(project(":core:designsystem"))
     implementation(project(":core:workspace"))
     implementation(project(":feature:editor"))

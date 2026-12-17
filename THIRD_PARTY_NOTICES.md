@@ -1,5 +1,6 @@
 # Third-party notices
 
+Termux terminal-view and terminal-emulator (Apache-2.0). libandroid-shmem (BSD-3-Clause).
 PRoot (GPL-2.0) and talloc (LGPL-3.0) are bundled from Termux packages: https://github.com/termux/termux-packages
 
 | Component | License |

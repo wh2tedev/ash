@@ -49,16 +49,18 @@ fun LinuxSection() {
                 return@Column
             }
             Text("Debian 13, downloaded only if you install it.")
+            var terminal by remember { mutableStateOf(false) }
             Button(
                 enabled = !LinuxTask.busy,
                 onClick = {
-                    LinuxTask.start {
-                        if (!debian.isInstalled) debian.install { LinuxTask.status = it }
-                        LinuxTask.status = "Checking apt…"
-                        debian.run("head -n1 /etc/os-release; apt-get update 2>&1 | tail -n4")
+                    if (debian.isInstalled) terminal = true else LinuxTask.start {
+                        debian.install { LinuxTask.status = it }
+                        "Debian is ready."
                     }
                 },
-            ) { Text(if (debian.isInstalled) "Test Debian" else "Install Debian") }
+            ) { Text(if (debian.isInstalled) "Open terminal" else "Install Debian (about 50 MB)") }
+            if (terminal) TerminalDialog(debian) { terminal = false }
+            MemorySwitch()
             if (LinuxTask.status.isNotEmpty()) Text(LinuxTask.status, style = MaterialTheme.typography.bodySmall)
         }
     }

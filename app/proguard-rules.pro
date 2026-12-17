@@ -11,3 +11,4 @@
 -dontwarn com.google.gson.**
 -keep class com.google.gson.** { *; }
 -dontwarn kotlin.Cloneable$DefaultImpls
+-keep class com.termux.** { *; }

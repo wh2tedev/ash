@@ -4,6 +4,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-17
+
+### Added
+- Debian terminal with extra keys.
+- Optional memory usage notification.
+
+### Fixed
+- PRoot failed to start without libandroid-shmem.
+
 ## [0.7.0] - 2026-12-17
 
 ### Added
