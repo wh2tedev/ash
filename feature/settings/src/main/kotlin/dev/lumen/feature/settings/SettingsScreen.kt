@@ -31,7 +31,7 @@ import kotlin.math.roundToInt
 private class Option(val title: String, val detail: String, val checked: Boolean, val onChange: (Boolean) -> Unit)
 
 @Composable
-fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSettings) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSettings) -> Unit, onBack: () -> Unit, extra: @Composable () -> Unit = {}) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val editor = settings.editor
     BackHandler(onBack = onBack)
@@ -47,6 +47,7 @@ fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSetting
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            extra()
             Header("Appearance")
             Card(0, 2) {
                 Text("Theme")
@@ -62,7 +63,7 @@ fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSetting
             )
 
             Header("Editor")
-            Card(0, 10) {
+            Card(0, 9) {
                 Text("Font size · ${editor.fontSize.roundToInt()} sp")
                 Slider(
                     value = editor.fontSize,
@@ -70,7 +71,7 @@ fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSetting
                     valueRange = 10f..24f,
                 )
             }
-            Card(1, 10) {
+            Card(1, 9) {
                 Text("Tab width")
                 ChoiceGroup(listOf(2, 4, 8), editor.tabWidth, { "$it" }) {
                     onChange(settings.copy(editor = editor.copy(tabWidth = it)))
@@ -81,7 +82,6 @@ fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSetting
                     Option("Word wrap", "Break long lines", editor.wordWrap) { onChange(settings.copy(editor = editor.copy(wordWrap = it))) },
                     Option("Line numbers", "Show the gutter", editor.lineNumbers) { onChange(settings.copy(editor = editor.copy(lineNumbers = it))) },
                     Option("Sticky scroll", "Pin the enclosing scopes", editor.stickyScroll) { onChange(settings.copy(editor = editor.copy(stickyScroll = it))) },
-                    Option("Change markers", "Show added, modified and deleted lines from Git", editor.gutterMarks) { onChange(settings.copy(editor = editor.copy(gutterMarks = it))) },
                     Option("Minimap", "Overview of the file on the right", editor.minimap) { onChange(settings.copy(editor = editor.copy(minimap = it))) },
                     Option("Auto save", "Save when leaving the app", editor.autoSave) { onChange(settings.copy(editor = editor.copy(autoSave = it))) },
                     Option("Restore session", "Reopen the last project and tabs", editor.restoreSession) { onChange(settings.copy(editor = editor.copy(restoreSession = it))) },
@@ -112,11 +112,6 @@ fun SettingsScreen(settings: AppSettings, version: String, onChange: (AppSetting
                         onChange(settings.copy(editor = editor.copy(deleteBlankLines = it)))
                     },
                 ),
-            )
-            Header("Git")
-            GroupedItem(
-                0, 1, "Identity",
-                subtitle = if (settings.git.isComplete) "${settings.git.name} <${settings.git.email}>" else "Asked on your first commit",
             )
             Header("About")
             GroupedItem(0, 1, "Lumen", subtitle = "Version $version")

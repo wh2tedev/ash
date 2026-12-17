@@ -17,22 +17,16 @@ data class EditorSettings(
     val blockIndentDelete: Boolean = true,
     val deleteBlankLines: Boolean = true,
     val autoSave: Boolean = true,
-    val gutterMarks: Boolean = true,
     val autoCloseTags: Boolean = true,
     val smartDedent: Boolean = true,
     val lineActionKeys: Boolean = true,
     val restoreSession: Boolean = true,
 )
 
-data class GitIdentity(val name: String = "", val email: String = "") {
-    val isComplete: Boolean get() = name.isNotBlank() && email.isNotBlank()
-}
-
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val editor: EditorSettings = EditorSettings(),
-    val git: GitIdentity = GitIdentity(),
     val recentProjects: List<File> = emptyList(),
 )
 
@@ -63,13 +57,11 @@ class SettingsRepository(context: Context) {
                 blockIndentDelete = store.getBoolean("blockIndentDelete", editor.blockIndentDelete),
                 deleteBlankLines = store.getBoolean("deleteBlankLines", editor.deleteBlankLines),
                 autoSave = store.getBoolean("autoSave", editor.autoSave),
-                gutterMarks = store.getBoolean("gutterMarks", editor.gutterMarks),
                 autoCloseTags = store.getBoolean("autoCloseTags", editor.autoCloseTags),
                 smartDedent = store.getBoolean("smartDedent", editor.smartDedent),
                 lineActionKeys = store.getBoolean("lineActionKeys", editor.lineActionKeys),
                 restoreSession = store.getBoolean("restoreSession", editor.restoreSession),
             ),
-            git = GitIdentity(store.getString("gitName", "").orEmpty(), store.getString("gitEmail", "").orEmpty()),
             recentProjects = store.getString("recent", "").orEmpty()
                 .split('\n').filter { it.isNotEmpty() }.map(::File),
         )
@@ -91,9 +83,6 @@ class SettingsRepository(context: Context) {
             .putBoolean("blockIndentDelete", editor.blockIndentDelete)
             .putBoolean("deleteBlankLines", editor.deleteBlankLines)
             .putBoolean("autoSave", editor.autoSave)
-            .putBoolean("gutterMarks", editor.gutterMarks)
-            .putString("gitName", settings.git.name)
-            .putString("gitEmail", settings.git.email)
             .putBoolean("autoCloseTags", editor.autoCloseTags)
             .putBoolean("smartDedent", editor.smartDedent)
             .putBoolean("lineActionKeys", editor.lineActionKeys)

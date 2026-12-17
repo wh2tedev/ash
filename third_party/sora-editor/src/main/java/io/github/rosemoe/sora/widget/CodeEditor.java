@@ -272,21 +272,6 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
     // Lumen: optional hook for tag closing, smart dedent and the like
     @Nullable
     public TypingAssistant typingAssistant;
-    // Lumen: line -> ARGB color of version control marks drawn at the left edge of the gutter
-    @Nullable
-    android.util.SparseIntArray gutterChanges;
-    @Nullable
-    android.util.SparseIntArray gutterDeletions;
-
-    /**
-     * Lumen: sets the version control marks. {@code changes} marks lines that are added or modified,
-     * {@code deletions} marks lines before which text was removed. Either may be null.
-     */
-    public void setGutterMarks(@Nullable android.util.SparseIntArray changes, @Nullable android.util.SparseIntArray deletions) {
-        gutterChanges = changes;
-        gutterDeletions = deletions;
-        invalidate();
-    }
     protected EditorTextActionWindow textActionWindow;
     protected EditorDiagnosticTooltipWindow diagnosticTooltip;
     protected EditorContextMenuCreator contextMenuCreator;

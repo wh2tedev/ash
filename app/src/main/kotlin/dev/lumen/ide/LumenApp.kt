@@ -96,7 +96,7 @@ fun LumenApp(model: SettingsViewModel, darkTheme: Boolean) {
         label = "destination",
     ) { target ->
         when (target) {
-            Destination.SETTINGS -> SettingsScreen(model.settings, version, model::update) { showSettings = false }
+            Destination.SETTINGS -> SettingsScreen(model.settings, version, model::update, { showSettings = false }) { LinuxSection() }
             Destination.PICKER -> FolderPicker(onDismiss = { picking = false }) { picking = false; openProject(it) }
             Destination.HOME -> HomeScreen(
                 recent = model.settings.recentProjects,
@@ -104,11 +104,7 @@ fun LumenApp(model: SettingsViewModel, darkTheme: Boolean) {
                 onBrowse = { picking = true },
                 onSettings = { showSettings = true },
             )
-            Destination.WORKBENCH -> Workbench(
-                explorer, editors, model.settings.editor, darkTheme,
-                git = model.settings.git,
-                onGitIdentity = { model.update(model.settings.copy(git = it)) },
-            ) { showSettings = true }
+            Destination.WORKBENCH -> Workbench(explorer, editors, model.settings.editor, darkTheme) { showSettings = true }
         }
     }
 

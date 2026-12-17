@@ -929,37 +929,6 @@ public class EditorRenderer {
     }
 
     /**
-     * Lumen: draws the version control marks of one line.
-     */
-    private void drawGutterMarks(Canvas canvas, int line, int row, float offsetX) {
-        var changes = editor.gutterChanges;
-        var deletions = editor.gutterDeletions;
-        if (changes == null && deletions == null) {
-            return;
-        }
-        float dp = editor.getDpUnit();
-        float top = editor.getRowTop(row) - editor.getOffsetY();
-        float bottom = editor.getRowBottom(row) - editor.getOffsetY();
-        float left = Math.max(0f, offsetX);
-        int change = changes == null ? 0 : changes.get(line, 0);
-        if (change != 0) {
-            tmpRect.top = top;
-            tmpRect.bottom = bottom - dp;
-            tmpRect.left = left;
-            tmpRect.right = left + 3 * dp;
-            drawColor(canvas, change, tmpRect);
-        }
-        int deletion = deletions == null ? 0 : deletions.get(line, 0);
-        if (deletion != 0) {
-            tmpRect.top = top - dp;
-            tmpRect.bottom = top + dp;
-            tmpRect.left = left;
-            tmpRect.right = left + 9 * dp;
-            drawColor(canvas, deletion, tmpRect);
-        }
-    }
-
-    /**
      * Draw single line number
      */
     protected void drawLineNumber(Canvas canvas, int line, int row, float offsetX, float width, int color) {
@@ -970,7 +939,6 @@ public class EditorRenderer {
             paintOther.setTextAlign(editor.getLineNumberAlign());
         }
         paintOther.setColor(color);
-        drawGutterMarks(canvas, line, row, offsetX); // Lumen
         // Line number center align to text center
         float y = (editor.getRowBottom(row) + editor.getRowTop(row)) / 2f - (metricsLineNumber.descent - metricsLineNumber.ascent) / 2f - metricsLineNumber.ascent - editor.getOffsetY();
 

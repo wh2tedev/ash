@@ -29,8 +29,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Fetch grammars
         run: bash scripts/fetch-grammars.sh
+      - name: Fetch PRoot
+        run: sudo apt-get install -y patchelf && bash scripts/fetch-proot.sh
       - name: Test and build debug APK
-        run: bash gradlew :core:workspace:testDebugUnitTest :core:git:testDebugUnitTest :sora-editor:testDebugUnitTest :feature:editor:testDebugUnitTest :app:assembleDebug --stacktrace
+        run: bash gradlew :core:workspace:testDebugUnitTest :sora-editor:testDebugUnitTest :feature:editor:testDebugUnitTest :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v6
         with:
           name: lumen-debug-apk
@@ -53,6 +55,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Fetch grammars
         run: bash scripts/fetch-grammars.sh
+      - name: Fetch PRoot
+        run: sudo apt-get install -y patchelf && bash scripts/fetch-proot.sh
       - name: Decode signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

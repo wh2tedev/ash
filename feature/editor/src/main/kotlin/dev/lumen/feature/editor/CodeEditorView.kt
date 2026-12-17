@@ -2,7 +2,6 @@ package dev.lumen.feature.editor
 
 import android.content.Context
 import android.graphics.Typeface
-import android.util.SparseIntArray
 import android.view.ViewGroup
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -11,19 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.lumen.core.settings.EditorSettings
-import dev.lumen.core.workspace.LineDiff
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.withContext
-import java.io.File
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import io.github.rosemoe.sora.event.SelectionChangeEvent
 import io.github.rosemoe.sora.lang.EmptyLanguage
@@ -55,8 +47,6 @@ fun CodeEditorView(
     document: OpenDocument,
     settings: EditorSettings,
     darkTheme: Boolean,
-    gutterBase: suspend (File) -> String?,
-    gutterKey: Int,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -126,8 +116,6 @@ fun CodeEditorView(
         }
     }
 
-    GutterMarks(editor, document, settings.gutterMarks, gutterBase, gutterKey, viewModel.saveTick)
-
     // A short fade hides the swap of text models when changing tabs.
     val fade = remember { Animatable(1f) }
     LaunchedEffect(document) {
@@ -143,41 +131,4 @@ fun CodeEditorView(
         },
         modifier = modifier.graphicsLayer { alpha = fade.value },
     )
-}
-
-private const val MAX_MARKED_LINES = 20_000
-private val ADDED = 0xFF3FB950.toInt()
-private val MODIFIED = 0xFF4C9AFF.toInt()
-private val DELETED = 0xFFF85149.toInt()
-
-/** Keeps the gutter marks in sync with the difference between the buffer and the last commit. */
-@Composable
-private fun GutterMarks(
-    editor: CodeEditor,
-    document: OpenDocument,
-    enabled: Boolean,
-    base: suspend (File) -> String?,
-    key: Int,
-    saveTick: Int,
-) {
-    LaunchedEffect(editor, document, enabled, key, saveTick) {
-        editor.setGutterMarks(null, null)
-        val baseLines = if (enabled) base(document.file)?.let(LineDiff::lines) else null
-        if (baseLines == null || baseLines.size > MAX_MARKED_LINES) return@LaunchedEffect
-        var first = true
-        snapshotFlow { document.revision }.collectLatest {
-            // Typing restarts this block, so the diff only runs once the user pauses.
-            if (!first) delay(350)
-            first = false
-            val current = LineDiff.lines(document.content.toString())
-            if (current.size > MAX_MARKED_LINES) return@collectLatest
-            val gutter = withContext(Dispatchers.Default) { LineDiff.gutter(baseLines, current) }
-            val changes = SparseIntArray()
-            gutter.added.forEach { changes.put(it, ADDED) }
-            gutter.modified.forEach { changes.put(it, MODIFIED) }
-            val deletions = SparseIntArray()
-            gutter.deletions.forEach { deletions.put(it, DELETED) }
-            editor.setGutterMarks(changes, deletions)
-        }
-    }
 }

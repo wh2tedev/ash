@@ -1,5 +1,7 @@
 # Third-party notices
 
+PRoot (GPL-2.0) and talloc (LGPL-3.0) are bundled from Termux packages: https://github.com/termux/termux-packages
+
 | Component | License |
 | --------- | ------- |
 | [Sora Editor](https://github.com/Rosemoe/sora-editor) 0.24.7, (C) Rosemoe and contributors; core modified, see `third_party/sora-editor/README.md` | LGPL-2.1 (`docs/LGPL-2.1.txt`) |
@@ -7,7 +9,6 @@
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), (C) The JetBrains Mono Project Authors | SIL OFL 1.1 (https://openfontlicense.org) |
 | [Material Symbols](https://github.com/google/material-design-icons) via [Symbols](https://github.com/HLCaptain/symbols) 2.2.0 | Apache-2.0 |
 | [tm-grammars](https://github.com/shikijs/textmate-grammars-themes) 1.32.17, downloaded at build time | Per grammar, see `textmate/vendor/NOTICE` in the APK |
-| [JGit](https://github.com/eclipse-jgit/jgit) 7.7.1 | EDL-1.0 (BSD-3-Clause) |
 | AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines | Apache-2.0 |
 
 Before a public release, verify and record the upstream source and license of each grammar and theme.

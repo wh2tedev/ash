@@ -11,10 +11,8 @@ androidxAnnotation = "1.11.0"
 androidxCollection = "1.6.0"
 junit = "4.13.2"
 symbols = "2.2.0"
-jgit = "7.7.1.202607240634-r"
 
 [libraries]
-jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
 material-symbols-rounded = { module = "io.github.hlcaptain:symbols-material-vectors-rounded", version.ref = "symbols" }
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

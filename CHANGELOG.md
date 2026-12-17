@@ -4,12 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-15
+## [0.7.0] - 2026-12-17
 
 ### Added
-- Source control: Git tab with branch, staged and unstaged changes, diff viewer, stage, unstage, discard, commit and amend.
-- Change markers in the editor gutter (can be turned off).
-- Requires Android 14 or newer for Git; the rest of the app is unchanged on older versions.
+- Experimental, optional Debian 13 environment (arm64) in Settings.
 
 ## [0.5.1] - 2026-12-14
 ### Fixed

@@ -5,8 +5,6 @@ app                  composition root: navigation, workbench layout, preferences
 feature/editor       Sora integration, tabs, documents, find bar, languages
 feature/explorer     project tree UI and state
 feature/home         start page and folder picker
-feature/scm          Git panel and diff viewer
-core/git             JGit wrapper (no UI)
 feature/settings     settings screen
 core/settings        preferences model and persistence
 core/workspace       file system access and tree model (no UI)
@@ -27,9 +25,6 @@ Dependencies point downwards: `app -> feature -> core`. Feature modules never de
   `core/workspace` would add access to document providers.
 - **Sora's core is vendored** in `third_party/sora-editor` so it can be modified; TextMate support still
   comes from Maven Central. Keep local changes small and listed in that folder's README.
-
-- **Git runs in-process with JGit 7**, which needs Java 17 APIs (Android 14+). On older versions the Git tab
-  is hidden. JGit does not run hooks and has no LFS support.
 
 ## Adding a language
 
