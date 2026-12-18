@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+feature/editor/src/main/assets/textmate/vendor/
+app/src/main/jniLibs/
