@@ -1,6 +1,0 @@
-<resources>
-    <style name="Theme.Lumen" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FBF8FF</item>
-    </style>
-    <color name="launcher_background">#1F2547</color>
-</resources>

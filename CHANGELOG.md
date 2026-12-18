@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
+### Added
+- Terminal copy and paste, background service, and command palette entry that opens in the project folder.
+
 ## [0.7.1] - 2026-12-17
 
 ### Added

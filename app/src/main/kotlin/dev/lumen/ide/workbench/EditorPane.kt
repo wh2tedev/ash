@@ -1,5 +1,8 @@
 package dev.lumen.ide.workbench
 
+import androidx.compose.ui.platform.LocalContext
+import dev.lumen.ide.TerminalDialog
+import dev.lumen.ide.DebianEnvironment
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -71,6 +74,10 @@ internal fun EditorPane(
     var menu by remember { mutableStateOf(false) }
     var finding by remember { mutableStateOf(false) }
     var palette by remember { mutableStateOf(false) }
+    var terminal by remember { mutableStateOf(false) }
+    val context = LocalContext.current.applicationContext
+    val debian = remember { DebianEnvironment(context) }
+    if (terminal) TerminalDialog(debian, explorer.workspace?.root) { terminal = false }
     var closing by remember { mutableStateOf<OpenDocument?>(null) }
     val document = editors.active
     val typing = WindowInsets.isImeVisible
@@ -181,6 +188,7 @@ internal fun EditorPane(
                 add(PaletteCommand("Move line down", LumenIcons.Down) { LineActions.move(editor, 1) })
                 add(PaletteCommand("Close file", LumenIcons.Close) { close(document) })
             }
+            add(PaletteCommand("Terminal", LumenIcons.Command) { if (debian.isInstalled) terminal = true else onSettings() })
             add(PaletteCommand("Save all", LumenIcons.Save) { editors.saveAll() })
             add(PaletteCommand("Settings", LumenIcons.Settings, onSettings))
         }

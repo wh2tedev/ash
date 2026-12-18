@@ -68,9 +68,9 @@ class DebianEnvironment(context: Context) {
     )
 
     /** PRoot arguments for an interactive login shell, with shared storage at /sdcard. */
-    fun shellArguments() = arrayOf(
+    fun shellArguments(folder: File? = null) = arrayOf(
         "--link2symlink", "--kill-on-exit", "-0", "-r", root.path,
-        "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/storage/emulated/0:/sdcard", "-w", "/root",
+        "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/storage/emulated/0:/sdcard", "-w", folder?.path?.replaceFirst("/storage/emulated/0", "/sdcard") ?: "/root",
         "/usr/bin/env", "-i", "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8",
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "/bin/bash", "--login",
     )
