@@ -1,7 +1,8 @@
 package dev.lumen.ide.workbench
 
 import androidx.compose.ui.platform.LocalContext
-import dev.lumen.ide.TerminalDialog
+import dev.lumen.ide.TerminalPanel
+import androidx.compose.material3.FilledTonalButton
 import dev.lumen.ide.DebianEnvironment
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -77,7 +78,6 @@ internal fun EditorPane(
     var terminal by remember { mutableStateOf(false) }
     val context = LocalContext.current.applicationContext
     val debian = remember { DebianEnvironment(context) }
-    if (terminal) TerminalDialog(debian, explorer.workspace?.root) { terminal = false }
     var closing by remember { mutableStateOf<OpenDocument?>(null) }
     val document = editors.active
     val typing = WindowInsets.isImeVisible
@@ -140,6 +140,7 @@ internal fun EditorPane(
                         ShapedIcon(LumenIcons.File)
                         Text("No file open", style = MaterialTheme.typography.headlineSmallEmphasized)
                         Button(onClick = { palette = true }, shapes = ButtonDefaults.shapes()) { Text("Search files") }
+                        if (debian.isInstalled) FilledTonalButton({ terminal = true }, shapes = ButtonDefaults.shapes()) { Text("Open terminal") }
                     }
                 } else {
                     Column(Modifier.padding(top = 8.dp)) {
@@ -157,7 +158,9 @@ internal fun EditorPane(
                             },
                             label = "accessory",
                         ) { keyboardOpen ->
-                            if (keyboardOpen) {
+                            if (terminal) {
+                                Unit
+                            } else if (keyboardOpen) {
                                 History(editors, editor) { canUndo, canRedo -> SymbolBar(editor, canUndo, canRedo, document.language.takeIf { settings.lineActionKeys }) }
                             } else {
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -168,12 +171,16 @@ internal fun EditorPane(
                                         }
                                         ToolButton(LumenIcons.Replace, "Find and replace") { finding = !finding }
                                         ToolButton(LumenIcons.Command, "Commands") { palette = true }
+                                        ToolButton(LumenIcons.Code, "Terminal") { if (debian.isInstalled) terminal = true else onSettings() }
                                     }
                                 }
                             }
                         }
                     }
                 }
+            }
+            AnimatedVisibility(terminal, enter = expandVertically(), exit = shrinkVertically()) {
+                TerminalPanel(debian, explorer.workspace?.root, Modifier.fillMaxWidth()) { terminal = false }
             }
         }
     }

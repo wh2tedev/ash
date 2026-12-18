@@ -1,6 +1,21 @@
 package dev.lumen.ide
 
 import android.app.Notification
+import kotlinx.coroutines.flow.first
+import dev.lumen.core.designsystem.ToolButton
+import dev.lumen.core.designsystem.LumenIcons
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -51,7 +66,9 @@ private inline fun <reified T> client(crossinline handle: (String, Array<out Any
 
 /** Keeps the shell alive while the dialog is closed. */
 private object Shell {
-    var session: TerminalSession? = null
+    val sessions = mutableStateListOf<TerminalSession>()
+    var current by mutableIntStateOf(0)
+    val session get() = sessions.getOrNull(current)
     var view: TerminalView? = null
     var ctrl by mutableStateOf(false)
 
@@ -60,7 +77,14 @@ private object Shell {
             ?.coerceToText(context)?.let { session?.emulator?.paste(it.toString()) }
     }
 
-    fun session(context: Context, debian: DebianEnvironment, folder: File?): TerminalSession = session ?: TerminalSession(
+    fun remove(context: Context, target: TerminalSession) {
+        if (!sessions.remove(target)) return
+        current = current.coerceAtMost(sessions.lastIndex).coerceAtLeast(0)
+        if (sessions.isEmpty()) context.stopService(Intent(context, TerminalService::class.java))
+    }
+
+    fun open(context: Context, debian: DebianEnvironment, folder: File?) {
+        val created = TerminalSession(
         debian.proot,
         context.filesDir.path,
         arrayOf(debian.proot, *debian.shellArguments(folder)),
@@ -69,18 +93,16 @@ private object Shell {
         client<TerminalSessionClient> { name, args ->
             when (name) {
                 "onTextChanged" -> view?.onScreenUpdated()
-                "onSessionFinished" -> {
-                    session = null
-                    context.stopService(Intent(context, TerminalService::class.java))
-                }
+                "onSessionFinished" -> remove(context, args[0] as TerminalSession)
                 "onCopyTextToClipboard" -> context.getSystemService(ClipboardManager::class.java)
                     .setPrimaryClip(ClipData.newPlainText("Terminal", args[1] as String))
                 "onPasteTextFromClipboard" -> paste(context)
             }
             null
         },
-    ).also {
-        session = it
+    )
+        sessions.add(created)
+        current = sessions.lastIndex
         context.startForegroundService(Intent(context, TerminalService::class.java))
     }
 }
@@ -89,20 +111,47 @@ private val keys = listOf("Esc" to "\u001b", "Tab" to "\t", "←" to "\u001b[D",
     "↑" to "\u001b[A", "→" to "\u001b[C", "/" to "/", "-" to "-", "|" to "|")
 
 @Composable
-fun TerminalDialog(debian: DebianEnvironment, folder: File? = null, onClose: () -> Unit) {
+fun TerminalPanel(debian: DebianEnvironment, folder: File?, modifier: Modifier, onClose: () -> Unit) {
     val app = LocalContext.current.applicationContext
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
-            Row(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
-                .horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClose) { Text("Close") }
-                TextButton({ Shell.ctrl = !Shell.ctrl }) { Text(if (Shell.ctrl) "CTRL ●" else "Ctrl") }
-                FilledTonalButton({ Shell.paste(app) }) { Text("Paste") }
-                keys.forEach { (label, code) -> TextButton({ Shell.session?.write(code) }) { Text(label) } }
+    val density = LocalDensity.current.density
+    var height by rememberSaveable { mutableFloatStateOf(300f) }
+    var maximized by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (Shell.sessions.isEmpty()) Shell.open(app, debian, folder)
+        snapshotFlow { Shell.sessions.size }.first { it == 0 }
+        onClose()
+    }
+    Surface(
+        modifier.height(if (maximized) 1000.dp else height.dp),
+        RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column {
+            Box(
+                Modifier.fillMaxWidth().height(20.dp).draggable(
+                    rememberDraggableState { height = (height - it / density).coerceIn(160f, 640f); maximized = false },
+                    Orientation.Vertical,
+                ),
+                Alignment.Center,
+            ) { Box(Modifier.size(32.dp, 4.dp).background(MaterialTheme.colorScheme.outline, CircleShape)) }
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                ) {
+                    Shell.sessions.forEachIndexed { index, _ ->
+                        ToggleButton(index == Shell.current, { Shell.current = index }) { Text("bash ${index + 1}") }
+                    }
+                }
+                ToolButton(LumenIcons.Add, "New terminal") { Shell.open(app, debian, folder) }
+                ToolButton(LumenIcons.Trash, "Kill terminal") {
+                    Shell.session?.let { it.finishIfRunning(); Shell.remove(app, it) }
+                }
+                ToolButton(if (maximized) LumenIcons.Down else LumenIcons.Up, "Resize panel") { maximized = !maximized }
+                ToolButton(LumenIcons.Close, "Hide panel", onClick = onClose)
             }
             AndroidView(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth().background(Color.Black).padding(horizontal = 4.dp),
                 factory = { context ->
                     TerminalView(context, null).also { terminal ->
                         terminal.setTextSize((13 * context.resources.displayMetrics.scaledDensity).toInt())
@@ -122,12 +171,31 @@ fun TerminalDialog(debian: DebianEnvironment, folder: File? = null, onClose: () 
                             }
                         })
                         Shell.view = terminal
-                        terminal.attachSession(Shell.session(context.applicationContext, debian, folder))
-                        terminal.requestFocus()
                     }
                 },
+                update = { view -> Shell.session?.let { view.attachSession(it); view.onScreenUpdated() } },
                 onRelease = { Shell.view = null },
             )
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).padding(8.dp),
+                Arrangement.spacedBy(4.dp),
+            ) {
+                ToggleButton(Shell.ctrl, { Shell.ctrl = it }) { Text("Ctrl") }
+                FilledTonalButton({ Shell.paste(app) }, shapes = ButtonDefaults.shapes()) { Text("Paste") }
+                keys.forEach { (label, code) ->
+                    FilledTonalButton({ Shell.session?.write(code) }, shapes = ButtonDefaults.shapes()) { Text(label) }
+                }
+            }
+        }
+    }
+}
+
+/** Full-screen host, used from Settings. */
+@Composable
+fun TerminalDialog(debian: DebianEnvironment, onClose: () -> Unit) {
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+            TerminalPanel(debian, null, Modifier.fillMaxSize(), onClose)
         }
     }
 }
@@ -138,7 +206,8 @@ class TerminalService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP) {
-            Shell.session?.finishIfRunning()
+            Shell.sessions.toList().forEach { it.finishIfRunning() }
+            Shell.sessions.clear()
             stopSelf()
             return START_NOT_STICKY
         }

@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
+### Added
+- Resizable terminal panel with multiple sessions, Material 3 Expressive styling.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added

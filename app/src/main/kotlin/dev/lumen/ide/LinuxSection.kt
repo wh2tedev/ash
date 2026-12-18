@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +43,11 @@ private object LinuxTask {
 fun LinuxSection() {
     val context = LocalContext.current.applicationContext
     val debian = remember { DebianEnvironment(context) }
-    Card(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+    Surface(
+        Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        MaterialTheme.shapes.extraLarge,
+        MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Linux (experimental)", style = MaterialTheme.typography.titleMedium)
             if (!debian.isSupported) {
@@ -50,7 +56,9 @@ fun LinuxSection() {
             }
             Text("Debian 13, downloaded only if you install it.")
             var terminal by remember { mutableStateOf(false) }
+            if (LinuxTask.busy) LoadingIndicator()
             Button(
+                shapes = ButtonDefaults.shapes(),
                 enabled = !LinuxTask.busy,
                 onClick = {
                     if (debian.isInstalled) terminal = true else LinuxTask.start {
