@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-18
+
 ### Changed
 - The project is now called **Ash** (formerly Lumen). Package and application id are now `dev.ash.*`, so this installs as a new app.
 - Official logo: new adaptive launcher icon (with themed monochrome layer) and brand assets in `docs/branding/`.
