@@ -1,5 +1,5 @@
 /*
- * Lumen: added to Sora Editor. Distributed under the LGPL-2.1, like the rest of this module.
+ * Ash: added to Sora Editor. Distributed under the LGPL-2.1, like the rest of this module.
  */
 package io.github.rosemoe.sora.widget;
 

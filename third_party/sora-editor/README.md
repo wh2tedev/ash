@@ -1,7 +1,7 @@
 # Sora Editor (modified)
 
 The `editor` module of [Sora Editor 0.24.7](https://github.com/Rosemoe/sora-editor), LGPL-2.1, with local changes.
-Keep this list up to date and mark changed code with a `Lumen:` comment so upstream updates can be merged.
+Keep this list up to date and mark changed code with a `Ash:` comment so upstream updates can be merged.
 
 | Change | Files |
 | ------ | ----- |

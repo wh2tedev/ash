@@ -17,7 +17,7 @@ CI rejects a tag that does not match `version.properties` or a version missing f
 ## Signing secrets (once)
 
 ```sh
-keytool -genkeypair -keystore release.jks -alias lumen -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -keystore release.jks -alias ash -keyalg RSA -keysize 4096 -validity 10000
 base64 -w0 release.jks
 ```
 

@@ -433,7 +433,7 @@ class EditorInputConnection extends BaseInputConnection {
             return false;
         }
         if (!composingText.isComposing()) {
-            // Lumen: some keyboards compose punctuation; do not wrap a composing region around a skipped closer
+            // Ash: some keyboards compose punctuation; do not wrap a composing region around a skipped closer
             if (editor.skipClosingPair(text)) {
                 editor.restartInput();
                 return true;

@@ -267,9 +267,9 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
     private final static String COPYRIGHT = "sora-editor\nCopyright (C) Rosemoe roses2020@qq.com\nThis project is distributed under the LGPL v2.1 license";
     protected final EditorKeyEventHandler keyEventHandler = new EditorKeyEventHandler(this);
     protected SymbolPairMatch languageSymbolPairs;
-    // Lumen: closers inserted by auto completion, for skipClosingPairs
+    // Ash: closers inserted by auto completion, for skipClosingPairs
     private final ClosingPairTracker closingPairs = new ClosingPairTracker();
-    // Lumen: optional hook for tag closing, smart dedent and the like
+    // Ash: optional hook for tag closing, smart dedent and the like
     @Nullable
     public TypingAssistant typingAssistant;
     protected EditorTextActionWindow textActionWindow;
@@ -1963,7 +1963,7 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
         } else {
             int col = cur.getLeftColumn();
             int line = cur.getLeftLine();
-            // Lumen: backspace inside an empty pair removes both symbols
+            // Ash: backspace inside an empty pair removes both symbols
             if (deleteEmptyPair(line, col)) {
                 return;
             }
@@ -2001,7 +2001,7 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
                     }
 
                     if (props.deleteMultiSpaces != 1 && col > 0 && this.text.charAt(line, col - 1) == ' ') {
-                        // Lumen: -1 goes back to the previous tab stop and never removes anything but spaces
+                        // Ash: -1 goes back to the previous tab stop and never removes anything but spaces
                         int width = props.deleteMultiSpaces == -1
                                 ? (col - 1) % getTabWidth() + 1 : props.deleteMultiSpaces;
                         int start = col - 1;
@@ -2038,7 +2038,7 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
     }
 
     /**
-     * Lumen: if {@code typed} is the auto inserted closer right after the cursor, moves past it.
+     * Ash: if {@code typed} is the auto inserted closer right after the cursor, moves past it.
      *
      * @return true if the cursor moved and nothing must be inserted
      * @see DirectAccessProps#skipClosingPairs
@@ -2059,7 +2059,7 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
     }
 
     /**
-     * Lumen: deletes {@code ()}, {@code []} or {@code {}} around the cursor. Quotes are only treated
+     * Ash: deletes {@code ()}, {@code []} or {@code {}} around the cursor. Quotes are only treated
      * as a pair when they were auto inserted, since two adjacent quotes may belong to different strings.
      */
     private boolean deleteEmptyPair(int line, int column) {
@@ -2104,7 +2104,7 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
      * @param applySymbolCompletion Apply symbol surroundings and completions
      */
     public void commitText(@NonNull CharSequence text, boolean applyAutoIndent, boolean applySymbolCompletion) {
-        // Lumen: step over an auto inserted closer instead of duplicating it
+        // Ash: step over an auto inserted closer instead of duplicating it
         if (applySymbolCompletion && skipClosingPair(text)) {
             return;
         }
@@ -2176,7 +2176,7 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
                         cur.getRightLine(), cur.getRightColumn(), pair.open);
                 editorText.insert(insertPosition.line, insertPosition.column + pair.open.length(), pair.close);
                 editorText.endBatchEdit();
-                // Lumen: remember single char closers
+                // Ash: remember single char closers
                 if (pair.close.length() == 1) {
                     closingPairs.add(editorText.getCharIndex(insertPosition.line,
                             insertPosition.column + pair.open.length()), pair.close.charAt(0));
@@ -4107,7 +4107,7 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
         }
         this.extraArguments = extraArguments == null ? new Bundle() : extraArguments;
         lastInsertion = null;
-        closingPairs.clear(); // Lumen: positions belong to the previous text
+        closingPairs.clear(); // Ash: positions belong to the previous text
         if (reuseContentObject && text instanceof Content) {
             this.text = (Content) text;
             this.text.resetBatchEdit();
@@ -5447,7 +5447,7 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
         styleDelegate.onTextChange();
         var start = text.getIndexer().getCharPosition(startLine, startColumn);
         var end = text.getIndexer().getCharPosition(endLine, endColumn);
-        closingPairs.onInsert(start.index, insertedContent.length()); // Lumen
+        closingPairs.onInsert(start.index, insertedContent.length()); // Ash
 
         // Update spans
         try {
@@ -5499,7 +5499,7 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
         end.column = endColumn;
         end.line = endLine;
         end.index = start.index + deletedContent.length();
-        closingPairs.onDelete(start.index, deletedContent.length()); // Lumen
+        closingPairs.onDelete(start.index, deletedContent.length()); // Ash
 
         try {
             if (textStyles != null) {

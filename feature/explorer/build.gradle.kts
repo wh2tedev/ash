@@ -1,6 +1,6 @@
-plugins { id("lumen.android.compose") }
+plugins { id("ash.android.compose") }
 
-android { namespace = "dev.lumen.feature.explorer" }
+android { namespace = "dev.ash.feature.explorer" }
 
 dependencies {
     implementation(project(":core:designsystem"))

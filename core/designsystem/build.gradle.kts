@@ -1,6 +1,6 @@
-plugins { id("lumen.android.compose") }
+plugins { id("ash.android.compose") }
 
-android { namespace = "dev.lumen.core.designsystem" }
+android { namespace = "dev.ash.core.designsystem" }
 
 dependencies {
     api(platform(libs.compose.bom))

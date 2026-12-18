@@ -1,4 +1,6 @@
-# Lumen (working name)
+<p align="center"><img src="docs/branding/ash-logo.png" width="128" alt="Ash logo"></p>
+
+# Ash
 
 A native Android code editor built to grow into an IDE. Kotlin and Jetpack Compose first, powered by
 [Sora Editor](https://github.com/Rosemoe/sora-editor).
@@ -16,12 +18,12 @@ A native Android code editor built to grow into an IDE. Kotlin and Jetpack Compo
 
 ## Install
 
-Every push builds a debug APK: **Actions → latest run → lumen-debug-apk**. Signed builds are published
+Every push builds a debug APK: **Actions → latest run → ash-debug-apk**. Signed builds are published
 under **Releases** for `v*` tags. Requires Android 8.0 or newer.
 
 ## Storage access
 
-Lumen asks for *All files access* because an IDE needs real file paths. It cannot see the private
+Ash asks for *All files access* because an IDE needs real file paths. It cannot see the private
 storage of other apps, so projects kept in Termux's home (`~/...`) must be moved or cloned to shared storage.
 
 ## Build

@@ -80,7 +80,7 @@ public final class DefaultCompletionItemAdapter extends EditorCompletionAdapter 
 
         view.setTag(pos);
         if (isCurrentCursorPosition) {
-            // Lumen: rounded selection
+            // Ash: rounded selection
             var highlight = new android.graphics.drawable.GradientDrawable();
             highlight.setCornerRadius(14 * getContext().getResources().getDisplayMetrics().density);
             highlight.setColor(getThemeColor(EditorColorScheme.COMPLETION_WND_ITEM_CURRENT));

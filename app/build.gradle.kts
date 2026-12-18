@@ -1,8 +1,8 @@
-plugins { id("lumen.android.application") }
+plugins { id("ash.android.application") }
 
 android {
-    namespace = "dev.lumen.ide"
-    defaultConfig { applicationId = "dev.lumen.ide" }
+    namespace = "dev.ash.ide"
+    defaultConfig { applicationId = "dev.ash.ide" }
     // PRoot is executed from the native library directory, so it must be extracted.
     packaging { jniLibs { useLegacyPackaging = true } }
 }

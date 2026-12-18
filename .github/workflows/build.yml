@@ -35,7 +35,7 @@ jobs:
         run: bash gradlew :core:workspace:testDebugUnitTest :sora-editor:testDebugUnitTest :feature:editor:testDebugUnitTest :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v6
         with:
-          name: lumen-debug-apk
+          name: ash-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
@@ -77,5 +77,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "lumen-${GITHUB_REF_NAME}.apk"
-          gh release create "$GITHUB_REF_NAME" "lumen-${GITHUB_REF_NAME}.apk" --generate-notes
+          cp app/build/outputs/apk/release/app-release.apk "ash-${GITHUB_REF_NAME}.apk"
+          gh release create "$GITHUB_REF_NAME" "ash-${GITHUB_REF_NAME}.apk" --generate-notes

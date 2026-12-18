@@ -16,7 +16,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "lumen"
+rootProject.name = "ash"
 include(":app")
 include(":core:designsystem", ":core:settings", ":core:workspace")
 include(":feature:editor", ":feature:explorer", ":feature:home", ":feature:settings")

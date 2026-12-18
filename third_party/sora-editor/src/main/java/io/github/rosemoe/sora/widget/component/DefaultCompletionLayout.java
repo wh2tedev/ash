@@ -126,7 +126,7 @@ public class DefaultCompletionLayout implements CompletionLayout {
         setRootViewOutlineProvider(rootView);
 
         listView.setDividerHeight(0);
-        // Lumen: breathing room around the rounded selection
+        // Ash: breathing room around the rounded selection
         int inset = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6, context.getResources().getDisplayMetrics());
         listView.setPadding(inset, inset, inset, inset);
         listView.setClipToPadding(false);

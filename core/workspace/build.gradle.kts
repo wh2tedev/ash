@@ -1,6 +1,6 @@
-plugins { id("lumen.android.library") }
+plugins { id("ash.android.library") }
 
-android { namespace = "dev.lumen.core.workspace" }
+android { namespace = "dev.ash.core.workspace" }
 
 dependencies {
     testImplementation(libs.junit)

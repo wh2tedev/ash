@@ -1,3 +1,3 @@
-plugins { id("lumen.android.library") }
+plugins { id("ash.android.library") }
 
-android { namespace = "dev.lumen.core.settings" }
+android { namespace = "dev.ash.core.settings" }

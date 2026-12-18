@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- The project is now called **Ash** (formerly Lumen). Package and application id are now `dev.ash.*`, so this installs as a new app.
+- Official logo: new adaptive launcher icon (with themed monochrome layer) and brand assets in `docs/branding/`.
+
 ## [0.10.1] - 2026-12-17
 
 ### Changed
@@ -54,7 +58,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [0.4.0] - 2026-12-13
 
 ### Added
-- Lumen Dark and Lumen Light syntax themes.
+- Ash Dark and Ash Light syntax themes.
 - Motion for screens, tabs, tree, find bar, keyboard accessory and folder navigation.
 - Material Symbols Rounded icons.
 

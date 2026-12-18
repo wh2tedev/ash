@@ -110,12 +110,12 @@ public class DirectAccessProps implements Serializable {
      */
     public boolean symbolPairAutoCompletion = true;
     /**
-     * Lumen: typing a closer that was auto inserted moves the cursor over it instead of
+     * Ash: typing a closer that was auto inserted moves the cursor over it instead of
      * inserting another one. Applies to {@code ) ] } " '}.
      */
     public boolean skipClosingPairs = true;
     /**
-     * Lumen: deleting the opening symbol of an empty pair also deletes the closing one.
+     * Ash: deleting the opening symbol of an empty pair also deletes the closing one.
      */
     public boolean deleteEmptyPairs = true;
     /**

@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.Lumen" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Ash" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#131316</item>
     </style>
 </resources>
