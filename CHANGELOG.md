@@ -4,6 +4,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-17
+
+### Changed
+- Tabs, tree rows, keys and list items use the Material 3 Expressive motion scheme and press shape morphing.
+- Destructive actions are tinted.
+
+## [0.10.0] - 2026-12-17
+
+### Added
+- Recovery of unsaved edits after the app is killed.
+- Optional regular user when installing Debian, and a Cancel button for the installation.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

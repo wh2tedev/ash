@@ -1,5 +1,6 @@
 package dev.lumen.feature.editor
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -62,13 +63,18 @@ fun EditorTabs(viewModel: EditorViewModel, onClose: (OpenDocument) -> Unit) {
     ) {
         items(viewModel.documents, key = { System.identityHashCode(it) }) { document ->
             val selected = document == viewModel.active
-            val corner by animateDpAsState(if (selected) 20.dp else 10.dp, label = "tabShape")
+            val corner by animateDpAsState(if (selected) 20.dp else 10.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "tabShape")
+            val tabColor by animateColorAsState(
+                if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+                MaterialTheme.motionScheme.fastEffectsSpec(),
+                label = "tabColor",
+            )
             Row(
                 Modifier
                     .animateItem()
                     .animateContentSize()
                     .clip(RoundedCornerShape(corner))
-                    .background(if (selected) colors.secondaryContainer else colors.surfaceContainerHigh)
+                    .background(tabColor)
                     .clickable { viewModel.active = document }
                     .height(40.dp)
                     .padding(start = 10.dp),
@@ -120,7 +126,7 @@ fun SymbolBar(editor: CodeEditor, canUndo: Boolean, canRedo: Boolean, lineAction
 private fun Key(label: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed) 20.dp else 10.dp, label = "keyShape")
+    val corner by animateDpAsState(if (pressed) 20.dp else 10.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "keyShape")
     Box(
         Modifier.clip(RoundedCornerShape(corner))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)

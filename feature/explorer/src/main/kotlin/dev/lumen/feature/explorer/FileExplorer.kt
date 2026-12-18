@@ -1,5 +1,11 @@
 package dev.lumen.feature.explorer
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -157,14 +163,22 @@ private fun TreeItem(modifier: Modifier, row: TreeRow, selected: Boolean, onClic
     val colors = MaterialTheme.colorScheme
     val guide = colors.outlineVariant
 
-    val turn by animateFloatAsState(if (row.isExpanded) 90f else 0f, label = "chevron")
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val turn by animateFloatAsState(if (row.isExpanded) 90f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "chevron")
+    val corner by animateDpAsState(if (selected || pressed) 22.dp else 10.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "rowShape")
+    val fill by animateColorAsState(
+        if (selected) colors.secondaryContainer else Color.Transparent,
+        MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "rowColor",
+    )
 
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(if (selected) 22.dp else 10.dp))
-            .background(if (selected) colors.secondaryContainer else Color.Transparent)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .clip(RoundedCornerShape(corner))
+            .background(fill)
+            .combinedClickable(interaction, ripple(), onClick = onClick, onLongClick = onLongClick)
             .height(44.dp)
             .drawBehind {
                 // Indent guides, one per ancestor.
@@ -206,7 +220,8 @@ private fun ActionSheet(row: TreeRow, onDismiss: () -> Unit, onPrompt: (Prompt) 
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             Text(row.label, Modifier.padding(8.dp), style = MaterialTheme.typography.titleLargeEmphasized)
             actions.forEachIndexed { index, (title, icon, action) ->
-                GroupedItem(index, actions.size, title, onClick = action, leading = { Icon(icon, null) })
+                val tint = if (title == "Delete") MaterialTheme.colorScheme.error else Color.Unspecified
+                GroupedItem(index, actions.size, title, onClick = action, titleColor = tint, leading = { Icon(icon, null, tint = if (tint == Color.Unspecified) LocalContentColor.current else tint) })
             }
         }
     }

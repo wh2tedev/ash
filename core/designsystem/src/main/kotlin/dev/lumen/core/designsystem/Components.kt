@@ -1,5 +1,10 @@
 package dev.lumen.core.designsystem
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -91,16 +96,23 @@ fun GroupedItem(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
+    titleColor: Color = Color.Unspecified,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    // Expressive press feedback: every corner of the pressed item relaxes to the same radius.
+    val top by animateDpAsState(if (pressed) 12.dp else if (index == 0) 24.dp else 6.dp, spec, label = "top")
+    val bottom by animateDpAsState(if (pressed) 12.dp else if (index == count - 1) 24.dp else 6.dp, spec, label = "bottom")
     Surface(
         modifier = modifier.fillMaxWidth().padding(vertical = 1.dp),
-        shape = groupShape(index, count),
+        shape = RoundedCornerShape(top, top, bottom, bottom),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            (if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            (if (onClick != null) Modifier.clickable(interaction, ripple(), onClick = onClick) else Modifier)
                 .heightIn(min = 64.dp)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -108,7 +120,7 @@ fun GroupedItem(
         ) {
             leading?.invoke()
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = titleColor)
                 if (subtitle != null) {
                     Text(
                         subtitle,

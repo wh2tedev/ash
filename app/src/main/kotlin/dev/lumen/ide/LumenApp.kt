@@ -39,6 +39,7 @@ fun LumenApp(model: SettingsViewModel, darkTheme: Boolean) {
     val explorer: ExplorerViewModel = viewModel()
     val editors: EditorViewModel = viewModel()
     val context = LocalContext.current
+    editors.draftDir = java.io.File(context.filesDir, "drafts")
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     var picking by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }

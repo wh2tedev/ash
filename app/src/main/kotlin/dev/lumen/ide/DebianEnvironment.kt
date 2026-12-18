@@ -15,11 +15,36 @@ class DebianEnvironment(context: Context) {
     private val tmp = File(context.cacheDir, "proot")
     private val archive = File(context.cacheDir, "debian.tar.gz")
 
+    private val userFile = File(context.filesDir, "debian.user")
+    private val user get() = userFile.takeIf { it.exists() }?.readText()
+
     val isSupported get() = File(native, "libproot.so").exists()
     val isInstalled get() = marker.exists()
 
     /** Downloads, verifies and unpacks the image. Blocking. */
-    fun install(progress: (String) -> Unit) {
+    fun install(user: String?, password: String, progress: (String) -> Unit) {
+        cancelled = false
+        try {
+            download(progress)
+            progress("Unpacking…")
+            unpack()
+            if (user != null) {
+                progress("Creating user…")
+                runInside("useradd -m -s /bin/bash -- $user && chpasswd", "$user:$password\nroot:$password\n")
+                userFile.writeText(user)
+            } else {
+                userFile.delete()
+            }
+            marker.writeText("ok")
+        } catch (error: Throwable) {
+            archive.delete()
+            marker.delete()
+            root.deleteRecursively()
+            throw error
+        }
+    }
+
+    private fun download(progress: (String) -> Unit) {
         val auth = "https://auth.docker.io/token?service=registry.docker.io&scope=repository:library/debian:pull"
         val token = JSONObject(open(auth).text()).getString("token")
         val base = "https://registry-1.docker.io/v2/library/debian"
@@ -32,12 +57,13 @@ class DebianEnvironment(context: Context) {
         val size = layer.getLong("size")
 
         val hash = MessageDigest.getInstance("SHA-256")
-        open("$base/blobs/$digest", token).inputStream.use { input ->
+        open("$base/blobs/$digest", token).also { connection = it }.inputStream.use { input ->
             archive.outputStream().use { output ->
                 val buffer = ByteArray(64 * 1024)
                 var done = 0L
                 var shown = -1L
                 while (true) {
+                    check(!cancelled) { "Cancelled" }
                     val count = input.read(buffer)
                     if (count < 0) break
                     output.write(buffer, 0, count)
@@ -50,15 +76,23 @@ class DebianEnvironment(context: Context) {
         }
         check("sha256:" + hash.digest().joinToString("") { "%02x".format(it) } == digest) { "Checksum mismatch" }
 
-        progress("Unpacking…")
+    }
+
+    private fun unpack() {
         root.deleteRecursively()
         root.mkdirs()
         exec("--link2symlink", "/system/bin/tar", "-xzf", archive.path, "-C", root.path)
         File(root, "etc/resolv.conf").apply { delete() }.writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
         File(root, "etc/apt/apt.conf.d/99lumen").writeText("APT::Sandbox::User \"root\";\n")
         archive.delete()
-        marker.writeText(digest)
     }
+
+    /** Runs a command as root inside the unpacked system. */
+    private fun runInside(command: String, input: String) = exec(
+        "--link2symlink", "-0", "-r", root.path, "-b", "/dev", "-b", "/proc", "-w", "/",
+        "/usr/bin/env", "-i", "PATH=/usr/sbin:/usr/bin:/sbin:/bin", "/bin/sh", "-c", command,
+        input = input,
+    )
 
     val proot get() = "$native/libproot.so"
     val environment get() = mapOf(
@@ -72,14 +106,33 @@ class DebianEnvironment(context: Context) {
         "--link2symlink", "--kill-on-exit", "-0", "-r", root.path,
         "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/storage/emulated/0:/sdcard", "-w", folder?.path?.replaceFirst("/storage/emulated/0", "/sdcard") ?: "/root",
         "/usr/bin/env", "-i", "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8",
-        "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "/bin/bash", "--login",
-    )
+        "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    ) + (user?.let {
+        arrayOf("/bin/su", "-l", it, "-c", "cd \"\$0\" 2>/dev/null; exec bash -l", folder?.path?.replaceFirst("/storage/emulated/0", "/sdcard") ?: ".")
+    } ?: arrayOf("/bin/bash", "--login"))
 
-    private fun exec(vararg args: String) {
+    private fun exec(vararg args: String, input: String? = null) {
         val process = ProcessBuilder(listOf(proot) + args).redirectErrorStream(true)
             .apply { environment().putAll(environment) }.start()
+        running = process
+        input?.let { process.outputStream.use { out -> out.write(it.toByteArray()) } }
         val output = process.inputStream.bufferedReader().readText()
+        check(!cancelled) { "Cancelled" }
         check(process.waitFor() == 0) { output.takeLast(600) }
+    }
+
+    companion object {
+        @Volatile var cancelled = false
+            internal set
+        @Volatile private var running: Process? = null
+        @Volatile private var connection: HttpURLConnection? = null
+
+        /** Stops a download or unpacking in progress; the partial files are removed. */
+        fun cancel() {
+            cancelled = true
+            running?.destroy()
+            connection?.disconnect()
+        }
     }
 
     private fun HttpURLConnection.text() = inputStream.bufferedReader().use { it.readText() }

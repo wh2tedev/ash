@@ -10,11 +10,14 @@ import androidx.lifecycle.viewModelScope
 import dev.lumen.core.workspace.TextFiles
 import io.github.rosemoe.sora.text.Content
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
 
 /** An open tab. [content] keeps its own undo history while the tab is alive. */
 class OpenDocument(file: File, val content: Content, val hasBom: Boolean, internal var diskTime: Long) {
@@ -43,6 +46,43 @@ class EditorViewModel : ViewModel() {
 
     private val saveLock = Mutex()
 
+    /** Where unsaved edits are mirrored so they survive the process being killed. */
+    var draftDir: File? = null
+    private val draftJobs = mutableMapOf<OpenDocument, Job>()
+
+    private fun draftFile(file: File): File? = draftDir?.resolve(
+        MessageDigest.getInstance("SHA-1").digest(file.path.toByteArray()).joinToString("") { "%02x".format(it) },
+    )
+
+    private fun scheduleDraft(document: OpenDocument) {
+        val target = draftFile(document.file) ?: return
+        draftJobs.remove(document)?.cancel()
+        draftJobs[document] = viewModelScope.launch {
+            delay(1500)
+            val text = document.content.toString()
+            val header = "${document.file.path}\n${document.diskTime}\n"
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    target.parentFile?.mkdirs()
+                    val temp = File(target.path + ".tmp")
+                    temp.writeText(header + text)
+                    temp.renameTo(target)
+                }
+            }
+        }
+    }
+
+    private fun clearDraft(document: OpenDocument) {
+        draftJobs.remove(document)?.cancel()
+        draftFile(document.file)?.delete()
+    }
+
+    /** Returns the draft's text and the disk time it was based on, if it belongs to [file]. */
+    private fun readDraft(file: File): Pair<String, Long>? = runCatching {
+        val lines = draftFile(file)?.takeIf { it.exists() }?.readText()?.split("\n", limit = 3) ?: return null
+        if (lines[0] != file.path) null else lines[2] to lines[1].toLong()
+    }.getOrNull()
+
     /** True while a previous session is loading, so it is not overwritten half way. */
     var restoring = false
         private set
@@ -58,7 +98,15 @@ class EditorViewModel : ViewModel() {
                 // Files deleted or no longer readable since the last session are skipped.
                 val snapshot = runCatching { withContext(Dispatchers.IO) { TextFiles.read(file) } }.getOrNull()
                 if (snapshot == null || documents.any { it.file == file }) continue
-                val document = OpenDocument(file, Content(snapshot.text), snapshot.hasBom, snapshot.lastModified)
+                val draft = withContext(Dispatchers.IO) { readDraft(file) }?.takeIf { it.first != snapshot.text }
+                val document = OpenDocument(
+                    file, Content(draft?.first ?: snapshot.text), snapshot.hasBom, draft?.second ?: snapshot.lastModified,
+                )
+                if (draft != null) {
+                    document.isDirty = true
+                    document.revision = 1
+                    message = "Recovered unsaved changes in ${file.name}"
+                }
                 document.line = line
                 document.column = column
                 documents.add(document)
@@ -86,6 +134,7 @@ class EditorViewModel : ViewModel() {
     internal fun onTextChanged(document: OpenDocument) {
         document.revision++
         document.isDirty = true
+        scheduleDraft(document)
     }
 
     fun save(document: OpenDocument, overwrite: Boolean = false, silent: Boolean = false, onSaved: () -> Unit = {}) {
@@ -104,7 +153,10 @@ class EditorViewModel : ViewModel() {
                         if (!silent) conflict = document
                     } else {
                         document.diskTime = time
-                        if (document.revision == revision) document.isDirty = false
+                        if (document.revision == revision) {
+                            document.isDirty = false
+                            clearDraft(document)
+                        }
                         onSaved()
                     }
                 }.onFailure { message = it.message ?: "Could not save ${target.name}" }
@@ -124,17 +176,20 @@ class EditorViewModel : ViewModel() {
     fun close(document: OpenDocument) {
         val index = documents.indexOf(document)
         if (index < 0) return
+        clearDraft(document)
         documents.removeAt(index)
         if (active == document) active = documents.getOrNull(index.coerceAtMost(documents.lastIndex))
     }
 
     fun closeAll() {
+        documents.forEach(::clearDraft)
         documents.clear()
         active = null
     }
 
     fun onMoved(old: File, new: File) = documents.forEach {
         if (it.file.toPath().startsWith(old.toPath())) {
+            clearDraft(it)
             it.file = if (it.file == old) new else new.resolve(it.file.relativeTo(old))
         }
     }
