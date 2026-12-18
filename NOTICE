@@ -1,0 +1,8 @@
+Ash
+Copyright 2026 wh2tedev
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes third-party software under its own licenses, including a modified
+copy of Sora Editor (LGPL-2.1) in third_party/sora-editor.
+See THIRD_PARTY_NOTICES.md for the full list.

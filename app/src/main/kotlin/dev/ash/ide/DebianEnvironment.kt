@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 wh2tedev
+
 package dev.ash.ide
 
 import android.content.Context
@@ -102,12 +105,16 @@ class DebianEnvironment(context: Context) {
     )
 
     /** PRoot arguments for an interactive login shell, with shared storage at /sdcard. */
-    fun shellArguments(folder: File? = null) = arrayOf(
+    /** True when a regular user was created at install time. */
+    val hasUser get() = user != null
+
+    /** [asRoot] skips the regular user: only root can install packages, since PRoot has no working sudo. */
+    fun shellArguments(folder: File? = null, asRoot: Boolean = false) = arrayOf(
         "--link2symlink", "--kill-on-exit", "-0", "-r", root.path,
         "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/storage/emulated/0:/sdcard", "-w", folder?.path?.replaceFirst("/storage/emulated/0", "/sdcard") ?: "/root",
         "/usr/bin/env", "-i", "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8",
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    ) + (user?.let {
+    ) + (user?.takeIf { !asRoot }?.let {
         arrayOf("/bin/su", "-l", it, "-c", "cd \"\$0\" 2>/dev/null; exec bash -l", folder?.path?.replaceFirst("/storage/emulated/0", "/sdcard") ?: ".")
     } ?: arrayOf("/bin/bash", "--login"))
 

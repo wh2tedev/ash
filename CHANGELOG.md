@@ -4,6 +4,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-18
+
+### Fixed
+- Packages could not be installed from a regular-user terminal. A root terminal can now be opened beside it.
+
+## [0.11.1] - 2026-12-18
+
+### Added
+- Ash is licensed under Apache-2.0: `LICENSE`, `NOTICE` and SPDX headers in every Kotlin source file.
+
 ## [0.11.0] - 2026-12-18
 
 ### Changed

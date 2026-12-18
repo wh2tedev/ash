@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 wh2tedev
+
 package dev.ash.feature.editor
 
 /** Text analysis behind tag closing and smart dedent. Pure functions, covered by unit tests. */

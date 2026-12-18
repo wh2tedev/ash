@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 wh2tedev
+
 package dev.ash.ide
 
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +85,7 @@ fun LinuxSection() {
                     title = { Text("Set up Debian") },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Optional: create a regular user. Leave the username empty to use root only.")
+                            Text("Optional: create a regular user. Leave the username empty to use root only. Installing packages with apt always needs a root terminal, which stays one tap away.")
                             OutlinedTextField(
                                 userName, { userName = it.trim() }, label = { Text("Username") }, singleLine = true,
                                 isError = userName.isNotEmpty() && !Regex("[a-z_][a-z0-9_-]{0,31}").matches(userName),

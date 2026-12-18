@@ -40,3 +40,9 @@ bash scripts/fetch-grammars.sh   # downloads the extra grammars
 - [Versioning and releases](docs/VERSIONING.md)
 - [Contributing](CONTRIBUTING.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+## License
+
+Ash is licensed under the [Apache License 2.0](LICENSE), copyright 2026 wh2tedev.
+The modified Sora Editor in `third_party/sora-editor` remains under LGPL-2.1, and other
+components keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

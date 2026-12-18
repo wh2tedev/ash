@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 wh2tedev
+
 package dev.ash.ide
 
 import android.app.Notification
@@ -67,6 +70,7 @@ private inline fun <reified T> client(crossinline handle: (String, Array<out Any
 /** Keeps the shell alive while the dialog is closed. */
 private object Shell {
     val sessions = mutableStateListOf<TerminalSession>()
+    val rootSessions = mutableSetOf<TerminalSession>()
     var current by mutableIntStateOf(0)
     val session get() = sessions.getOrNull(current)
     var view: TerminalView? = null
@@ -79,15 +83,16 @@ private object Shell {
 
     fun remove(context: Context, target: TerminalSession) {
         if (!sessions.remove(target)) return
+        rootSessions.remove(target)
         current = current.coerceAtMost(sessions.lastIndex).coerceAtLeast(0)
         if (sessions.isEmpty()) context.stopService(Intent(context, TerminalService::class.java))
     }
 
-    fun open(context: Context, debian: DebianEnvironment, folder: File?) {
+    fun open(context: Context, debian: DebianEnvironment, folder: File?, asRoot: Boolean = false) {
         val created = TerminalSession(
         debian.proot,
         context.filesDir.path,
-        arrayOf(debian.proot, *debian.shellArguments(folder)),
+        arrayOf(debian.proot, *debian.shellArguments(folder, asRoot)),
         debian.environment.map { "${it.key}=${it.value}" }.toTypedArray(),
         2000,
         client<TerminalSessionClient> { name, args ->
@@ -101,6 +106,7 @@ private object Shell {
             null
         },
     )
+        if (asRoot) rootSessions.add(created)
         sessions.add(created)
         current = sessions.lastIndex
         context.startForegroundService(Intent(context, TerminalService::class.java))
@@ -139,11 +145,13 @@ fun TerminalPanel(debian: DebianEnvironment, folder: File?, modifier: Modifier, 
                     Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                     Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 ) {
-                    Shell.sessions.forEachIndexed { index, _ ->
-                        ToggleButton(index == Shell.current, { Shell.current = index }) { Text("bash ${index + 1}") }
+                    Shell.sessions.forEachIndexed { index, session ->
+                        val name = if (session in Shell.rootSessions) "root" else "bash"
+                        ToggleButton(index == Shell.current, { Shell.current = index }) { Text("$name ${index + 1}") }
                     }
                 }
                 ToolButton(AshIcons.Add, "New terminal") { Shell.open(app, debian, folder) }
+                if (debian.hasUser) ToolButton(AshIcons.Lock, "New root terminal (for apt install)") { Shell.open(app, debian, folder, asRoot = true) }
                 ToolButton(AshIcons.Trash, "Kill terminal") {
                     Shell.session?.let { it.finishIfRunning(); Shell.remove(app, it) }
                 }
